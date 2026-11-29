@@ -4,12 +4,12 @@ Create an AI app:
 
 - Add openai endpoint, api key and azure model name from Micrososft Foundry ( model deployed to azure ) to .env file
 - Load env variables from env file, make a call to azure open ai client
-- ![](assets/20261113_195216_image.png)
+- ![](../assets/20261113_195216_image.png)
 - Add endpoints for the application, health route, port number etc.
 
 Create a docker image for this application, for a python app like below. /app working directory should have .env, requirements.txt , app.py file etc to run our application.
 
-- ![](assets/20261113_200206_image.png)
+- ![](../assets/20261113_200206_image.png)
 
 We will be running and building this above application in docker desktop. Steps are as follows:
 

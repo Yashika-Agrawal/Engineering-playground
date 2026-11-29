@@ -18,7 +18,7 @@ put foundry project endpoint and name of model from foundry portal and keep in .
 
 send req to open ai model:
 
-![](assets/20261112_013930_image.png)
+![](../assets/20261112_013930_image.png)
 
 On running this, we get response from open ai model.
 

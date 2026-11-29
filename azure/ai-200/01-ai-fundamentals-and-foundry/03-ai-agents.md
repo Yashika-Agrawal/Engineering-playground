@@ -38,9 +38,9 @@ Select text embedding model from "Models" provided by open ai which is "text-emb
 
 We need open api endpoint, open api key and embedding model deployment name ( ext-embedding-ada-002) env file. Keys and endpoint we get from resource management for api endpoint and key.
 
-![](assets/20261112_031946_image.png)
+![](../assets/20261112_031946_image.png)
 
 
-![](assets/20261112_032057_image.png)
+![](../assets/20261112_032057_image.png)
 
 We get vector embeddings between -1 to 1, embeddings: [1,2, 6.5, -1, ...]
