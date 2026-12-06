@@ -56,45 +56,7 @@ Before reading the controller code, separate what **C#** provides from what **AS
 
 ---
 
-## 5. Code Walkthrough (RailRush Snippet)
-```csharp
-using Microsoft.AspNetCore.Mvc;
-namespace RailRush.Api.Controllers;
-
-[ApiController]
-[Route("api/[controller]")]
-public class StationController : ControllerBase
-{
-    [HttpGet]
-    
-}
-```
-- `using Microsoft.AspNetCore.Mvc;` — imports ASP.NET Core's MVC/API types (`ControllerBase`, `[ApiController]`, `[Route]`, `[HttpGet]`).
-- `namespace RailRush.Api.Controllers;` — places `StationController` in a logical group.
-- `[ApiController]` — **ASP.NET Core attribute** enabling API conventions (automatic `400 Bad Request` on invalid input, automatic parameter binding).
-- `[Route("api/[controller]")]` — **ASP.NET Core attribute routing**. `[controller]` is a token: ASP.NET Core strips `Controller` from `StationController` → `api/station`.
-- `: ControllerBase` — **ASP.NET Core base class** for JSON APIs, providing HTTP helpers like `Ok()`, `NotFound()`, and `BadRequest()`.
-- `[HttpGet]` — **ASP.NET Core attribute** mapping HTTP `GET` requests to the method below it.
-
----
-
-## 6. What Happens Internally
-When your `.NET` app starts (`Program.cs` calls `app.MapControllers()`):
-1. ASP.NET Core scans your assembly for public classes inheriting from `ControllerBase` (or ending in `Controller`).
-2. It reads `[Route]` and `[Http*]` attributes via reflection.
-3. It builds a routing table mapping `(HTTP Method + URL)` → `(Controller + Action Method)`.
-4. When a request arrives, the routing middleware looks up the match, creates an instance of `StationController`, and invokes the matching method.
-
----
-
-## 7. Incomplete Code
-In the snippet above, `[HttpGet]` has **no method underneath it**, so it will not compile.
-- `[HttpGet]` is only metadata — it cannot execute on its own.
-- It must sit directly above an **action method** (a `public` method inside the controller that runs logic and returns an `IActionResult`).
-
----
-
-## 8. Completed Example
+## 5. Code Walkthrough
 ```csharp
 using Microsoft.AspNetCore.Mvc;
 namespace RailRush.Api.Controllers;
@@ -110,13 +72,26 @@ public class StationController : ControllerBase
     }
 }
 ```
-- `public` → ASP.NET Core's router can call it.
-- `IActionResult` → represents any HTTP response (`200`, `404`, `400`, etc.).
-- `Ok(...)` → inherited from `ControllerBase`; returns HTTP `200 OK` with the payload.
+- `using Microsoft.AspNetCore.Mvc;` — imports ASP.NET Core's MVC/API types (`ControllerBase`, `[ApiController]`, `[Route]`, `[HttpGet]`).
+- `namespace RailRush.Api.Controllers;` — places `StationController` in a logical group.
+- `[ApiController]` — **ASP.NET Core attribute** enabling API conventions (automatic `400 Bad Request` on invalid input, automatic parameter binding).
+- `[Route("api/[controller]")]` — **ASP.NET Core attribute routing**. `[controller]` is a token: ASP.NET Core strips `Controller` from `StationController` → `api/station`.
+- `: ControllerBase` — **ASP.NET Core base class** for JSON APIs, providing HTTP helpers like `Ok()`, `NotFound()`, and `BadRequest()`.
+- `[HttpGet]` — **ASP.NET Core attribute** mapping HTTP `GET` requests to the action method below it.
+- `public IActionResult GetStations()` — the **action method** that runs when `GET /api/station` arrives and returns an HTTP `200 OK` response via `Ok(...)`.
 
 ---
 
-## 9. Common Confusions & Trade-offs
+## 6. What Happens Internally
+When your `.NET` app starts (`Program.cs` calls `app.MapControllers()`):
+1. ASP.NET Core scans your assembly for public classes inheriting from `ControllerBase` (or ending in `Controller`).
+2. It reads `[Route]` and `[Http*]` attributes via reflection.
+3. It builds a routing table mapping `(HTTP Method + URL)` → `(Controller + Action Method)`.
+4. When a request arrives, the routing middleware looks up the match, creates an instance of `StationController`, and invokes the matching method.
+
+---
+
+## 7. Common Confusions & Trade-offs
 - **C# Attributes vs. ASP.NET Core Behavior:** `[...]` syntax is pure C#; what `[ApiController]` or `[HttpGet]` *does* is ASP.NET Core.
 - **`Controller` vs. `ControllerBase`:** `ControllerBase` is for JSON APIs. `Controller` adds HTML View support (for Razor MVC pages), which APIs don't need.
 - **Controller vs. Action:** The **Controller** is the class (`StationController`); an **Action** is a public method inside it (`GetStations()`).
@@ -124,7 +99,7 @@ public class StationController : ControllerBase
 
 ---
 
-## 10. Knowledge Check
+## 8. Knowledge Check
 1. Why is `[ApiController]` considered an ASP.NET Core feature even though `[...]` is C# syntax?
 2. If you rename `StationController` to `StationsController` without changing `[Route("api/[controller]")]`, what happens to the URL?
 3. Why do we inherit from `ControllerBase` instead of `Controller` for a React + `.NET` API?
