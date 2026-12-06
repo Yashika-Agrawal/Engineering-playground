@@ -1,0 +1,93 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import Sidebar from '../../components/Sidebar.astro';
+import {
+  getPathsWithSteps,
+  getPublishedNotes,
+  getSidebarDomains,
+  noteUrl,
+  withBase,
+  type PathInfo,
+  type SidebarDomainGroup,
+} from '../../lib/notes';
+
+export async function getStaticPaths() {
+  const allNotes = await getPublishedNotes();
+  const sidebarDomains = getSidebarDomains(allNotes);
+  const paths = getPathsWithSteps(allNotes);
+
+  return paths.map((pathInfo) => ({
+    params: { path: pathInfo.name },
+    props: { pathInfo, sidebarDomains, paths },
+  }));
+}
+
+interface Props {
+  pathInfo: PathInfo;
+  sidebarDomains: SidebarDomainGroup[];
+  paths: PathInfo[];
+}
+
+const { pathInfo, sidebarDomains, paths } = Astro.props;
+const firstPublished = pathInfo.steps.find((s) => !s.comingSoon && s.slug);
+---
+
+<BaseLayout
+  title={`${pathInfo.title} — Engineering Playground`}
+  description={pathInfo.description}
+>
+  <div class="page-shell">
+    <Sidebar domains={sidebarDomains} paths={paths} />
+
+    <main class="article-column">
+      <div class="article-container">
+        <nav class="breadcrumb" aria-label="Breadcrumb">
+          <a href={withBase('/')}>Home</a>
+          <span aria-hidden="true">/</span>
+          <span class="breadcrumb-current">{pathInfo.title}</span>
+        </nav>
+
+        <h1 class="article-title">{pathInfo.title}</h1>
+        <p class="article-lede">{pathInfo.description}</p>
+
+        <div class="article-meta">
+          <span class="article-meta-item">
+            {pathInfo.publishedCount} of {pathInfo.totalCount} published
+          </span>
+        </div>
+
+        {firstPublished && firstPublished.slug && (
+          <a href={noteUrl(firstPublished.slug)} class="start-here-btn">
+            <span>Start path</span>
+            <span aria-hidden="true">→</span>
+          </a>
+        )}
+
+        <div class="card-stack">
+          {pathInfo.steps.map((step) =>
+            step.slug && !step.comingSoon ? (
+              <a href={noteUrl(step.slug)} class="lesson-card">
+                <span class="lesson-num">{step.step}</span>
+                <div class="lesson-card-body">
+                  <div class="lesson-card-title">
+                    <span>{step.title}</span>
+                  </div>
+                </div>
+              </a>
+            ) : (
+              <div class="lesson-card lesson-card--disabled">
+                <span class="lesson-num">{step.step}</span>
+                <div class="lesson-card-body">
+                  <div class="lesson-card-title">
+                    <span>{step.title}</span>
+                    <span class="coming-soon-pill">Coming soon</span>
+                  </div>
+                </div>
+              </div>
+            )
+          )}
+        </div>
+      </div>
+    </main>
+  </div>
+</BaseLayout>

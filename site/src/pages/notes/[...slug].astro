@@ -4,8 +4,8 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
 import Sidebar from '../../components/Sidebar.astro';
 import RightRail from '../../components/RightRail.astro';
 import {
+  getNoteStudyContext,
   getPathsWithSteps,
-  getPrevNextForNote,
   getPublishedNotes,
   getSidebarDomains,
   withBase,
@@ -30,11 +30,15 @@ const { Content, headings } = await render(note.entry);
 
 const sidebarDomains = getSidebarDomains(allNotes);
 const paths = getPathsWithSteps(allNotes);
-const { prev, next, activePath } = getPrevNextForNote(note, allNotes, paths);
-
-const currentDomainMeta = sidebarDomains.find(
-  (d) => d.domain.key === note.entry.data.domain
-)?.domain;
+const {
+  domainGroup,
+  topicGroup,
+  lessonNumber,
+  lessonTotal,
+  prev,
+  next,
+  activePath,
+} = getNoteStudyContext(note, sidebarDomains, paths);
 
 const levelLabel =
   note.entry.data.level.charAt(0).toUpperCase() + note.entry.data.level.slice(1);
@@ -53,27 +57,39 @@ const letters = ['A', 'B', 'C', 'D', 'E', 'F'];
       paths={paths}
       currentSlug={note.slug}
       currentDomain={note.entry.data.domain}
+      currentTopic={note.topicKey}
     />
 
     <main class="article-column">
       <article class="article-container" data-note-slug={note.slug}>
         <nav class="breadcrumb" aria-label="Breadcrumb">
-          {currentDomainMeta ? (
-            <a href={withBase(`/domains/${currentDomainMeta.key}/`)}>
-              {currentDomainMeta.name}
-            </a>
+          {domainGroup ? (
+            <a href={domainGroup.url}>{domainGroup.domain.name}</a>
           ) : (
             <span>{note.entry.data.domain}</span>
+          )}
+          <span aria-hidden="true">/</span>
+          {topicGroup ? (
+            <a href={topicGroup.url}>{topicGroup.title}</a>
+          ) : (
+            <span>{note.topicKey}</span>
           )}
           <span aria-hidden="true">/</span>
           <span class="breadcrumb-current">{note.entry.data.title}</span>
         </nav>
 
-        {activePath && (
-          <a href={withBase(`/paths/${activePath.name}/`)} class="path-badge">
-            {activePath.title}, step {activePath.step} of {activePath.total}
-          </a>
-        )}
+        <div class="badge-row">
+          {topicGroup && (
+            <a href={topicGroup.url} class="lesson-pill">
+              Lesson {lessonNumber} of {lessonTotal} in {topicGroup.title}
+            </a>
+          )}
+          {activePath && (
+            <a href={withBase(`/paths/${activePath.name}/`)} class="path-badge">
+              {activePath.title}, step {activePath.step} of {activePath.total}
+            </a>
+          )}
+        </div>
 
         <h1 class="article-title">{note.entry.data.title}</h1>
         <p class="article-lede">{note.entry.data.summary}</p>
@@ -136,43 +152,23 @@ const letters = ['A', 'B', 'C', 'D', 'E', 'F'];
         {(prev || next) && (
           <nav class="prev-next-grid" aria-label="Adjacent notes">
             {prev ? (
-              prev.url ? (
-                <a href={prev.url} class="nav-card">
-                  <span class="nav-card-label">← Previous</span>
-                  <span class="nav-card-title">{prev.title}</span>
-                </a>
-              ) : (
-                <div class="nav-card nav-card--disabled">
-                  <span class="nav-card-label">← Previous</span>
-                  <span class="nav-card-title">
-                    {prev.title}
-                    {prev.comingSoon && <span class="coming-soon-pill">Coming soon</span>}
-                  </span>
-                </div>
-              )
+              <a href={prev.url} class="nav-card">
+                <span class="nav-card-label">
+                  {prev.subtitle ? prev.subtitle : '← Previous'}
+                </span>
+                <span class="nav-card-title">{prev.title}</span>
+              </a>
             ) : (
               <div></div>
             )}
 
             {next ? (
-              next.url ? (
-                <a href={next.url} class="nav-card nav-card--next">
-                  <span class="nav-card-label">
-                    {activePath ? 'Next in this path →' : 'Next →'}
-                  </span>
-                  <span class="nav-card-title">{next.title}</span>
-                </a>
-              ) : (
-                <div class="nav-card nav-card--next nav-card--disabled">
-                  <span class="nav-card-label">
-                    {activePath ? 'Next in this path' : 'Next'}
-                  </span>
-                  <span class="nav-card-title">
-                    {next.title}
-                    {next.comingSoon && <span class="coming-soon-pill">Coming soon</span>}
-                  </span>
-                </div>
-              )
+              <a href={next.url} class="nav-card nav-card--next">
+                <span class="nav-card-label">
+                  {next.subtitle ? next.subtitle : 'Next →'}
+                </span>
+                <span class="nav-card-title">{next.title}</span>
+              </a>
             ) : (
               <div></div>
             )}
@@ -186,7 +182,6 @@ const letters = ['A', 'B', 'C', 'D', 'E', 'F'];
 
   <script is:inline>
     (function () {
-      // Quiz interaction
       var quizCard = document.querySelector('.quiz-card');
       if (quizCard) {
         var correctIdx = Number(quizCard.getAttribute('data-answer'));
@@ -212,7 +207,6 @@ const letters = ['A', 'B', 'C', 'D', 'E', 'F'];
         });
       }
 
-      // Mark as read & last opened tracking
       var article = document.querySelector('.article-container');
       var slug = article ? article.getAttribute('data-note-slug') : '';
       var readBtn = document.getElementById('mark-read-btn');

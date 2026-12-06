@@ -1,0 +1,101 @@
+---
+import BaseLayout from '../../../layouts/BaseLayout.astro';
+import Sidebar from '../../../components/Sidebar.astro';
+import {
+  getPathsWithSteps,
+  getPublishedNotes,
+  getSidebarDomains,
+  withBase,
+  type SidebarDomainGroup,
+  type SidebarTopicGroup,
+} from '../../../lib/notes';
+
+export async function getStaticPaths() {
+  const allNotes = await getPublishedNotes();
+  const sidebarDomains = getSidebarDomains(allNotes);
+  const paths = getPathsWithSteps(allNotes);
+
+  const routes = [];
+  for (const domainGroup of sidebarDomains) {
+    for (const topicGroup of domainGroup.topics) {
+      routes.push({
+        params: {
+          domain: domainGroup.domain.key,
+          topic: topicGroup.key,
+        },
+        props: { domainGroup, topicGroup, sidebarDomains, paths },
+      });
+    }
+  }
+  return routes;
+}
+
+interface Props {
+  domainGroup: SidebarDomainGroup;
+  topicGroup: SidebarTopicGroup;
+  sidebarDomains: SidebarDomainGroup[];
+  paths: ReturnType<typeof getPathsWithSteps>;
+}
+
+const { domainGroup, topicGroup, sidebarDomains, paths } = Astro.props;
+const firstNote = topicGroup.notes[0];
+---
+
+<BaseLayout
+  title={`${topicGroup.title} — ${domainGroup.domain.name} — Engineering Playground`}
+  description={topicGroup.summary || domainGroup.domain.description}
+>
+  <div class="page-shell">
+    <Sidebar
+      domains={sidebarDomains}
+      paths={paths}
+      currentDomain={domainGroup.domain.key}
+      currentTopic={topicGroup.key}
+    />
+
+    <main class="article-column">
+      <div class="article-container">
+        <nav class="breadcrumb" aria-label="Breadcrumb">
+          <a href={withBase('/')}>Home</a>
+          <span aria-hidden="true">/</span>
+          <a href={domainGroup.url}>{domainGroup.domain.name}</a>
+          <span aria-hidden="true">/</span>
+          <span class="breadcrumb-current">{topicGroup.title}</span>
+        </nav>
+
+        <h1 class="article-title">{topicGroup.title}</h1>
+        {topicGroup.summary && (
+          <p class="article-lede">{topicGroup.summary}</p>
+        )}
+
+        <div class="article-meta">
+          <span class="article-meta-item">
+            {topicGroup.notes.length} {topicGroup.notes.length === 1 ? 'lesson' : 'lessons'}
+          </span>
+        </div>
+
+        {firstNote && (
+          <a href={firstNote.url} class="start-here-btn">
+            <span>Start here</span>
+            <span aria-hidden="true">→</span>
+          </a>
+        )}
+
+        <div class="card-stack">
+          {topicGroup.notes.map((note, idx) => (
+            <a href={note.url} class="lesson-card">
+              <span class="lesson-num">{idx + 1}</span>
+              <div class="lesson-card-body">
+                <div class="lesson-card-title">
+                  <span>{note.entry.data.title}</span>
+                  <span class="lesson-card-meta">{note.readTimeMinutes} min read</span>
+                </div>
+                <p class="lesson-card-summary">{note.entry.data.summary}</p>
+              </div>
+            </a>
+          ))}
+        </div>
+      </div>
+    </main>
+  </div>
+</BaseLayout>

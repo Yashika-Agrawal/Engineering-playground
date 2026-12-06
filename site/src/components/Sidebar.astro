@@ -7,9 +7,10 @@ interface Props {
   paths: PathInfo[];
   currentSlug?: string;
   currentDomain?: string;
+  currentTopic?: string;
 }
 
-const { domains, paths, currentSlug, currentDomain } = Astro.props;
+const { domains, paths, currentSlug, currentDomain, currentTopic } = Astro.props;
 ---
 
 <aside class="sidebar" id="sidebar" aria-label="Library navigation">
@@ -17,13 +18,13 @@ const { domains, paths, currentSlug, currentDomain } = Astro.props;
     <p class="sidebar-section-label">Library</p>
 
     {domains.map((group) => {
-      const isOpen = currentDomain ? group.domain.key === currentDomain : group.domain.order === 1;
+      const isDomainOpen = currentDomain ? group.domain.key === currentDomain : group.domain.order === 1;
       return (
-        <div class="domain-group" data-open={isOpen ? 'true' : 'false'}>
+        <div class="domain-group" data-open={isDomainOpen ? 'true' : 'false'}>
           <button
             type="button"
             class="domain-trigger"
-            aria-expanded={isOpen ? 'true' : 'false'}
+            aria-expanded={isDomainOpen ? 'true' : 'false'}
           >
             <span class="domain-trigger-left">
               <svg class="domain-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -34,27 +35,48 @@ const { domains, paths, currentSlug, currentDomain } = Astro.props;
             <span class="domain-count">{group.notes.length}</span>
           </button>
 
-          <ul class="domain-notes-list">
-            {group.topics.map((topicGroup) => (
-              <li>
-                {topicGroup.topic && group.topics.length > 1 && (
-                  <div class="topic-label">{topicGroup.topic}</div>
-                )}
-                {topicGroup.notes.map((note) => {
-                  const isActive = note.slug === currentSlug;
-                  return (
-                    <a
-                      href={note.url}
-                      class="sidebar-note-link"
-                      aria-current={isActive ? 'page' : undefined}
-                    >
-                      {note.entry.data.title}
-                    </a>
-                  );
-                })}
-              </li>
-            ))}
-          </ul>
+          <div class="domain-topics-list">
+            {group.topics.map((topic, tIdx) => {
+              const isTopicOpen = currentTopic
+                ? isDomainOpen && topic.key === currentTopic
+                : isDomainOpen && tIdx === 0;
+              return (
+                <div class="topic-group" data-open={isTopicOpen ? 'true' : 'false'}>
+                  <button
+                    type="button"
+                    class="topic-trigger"
+                    aria-expanded={isTopicOpen ? 'true' : 'false'}
+                  >
+                    <span class="topic-trigger-left">
+                      <svg class="topic-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="m9 18 6-6-6-6" />
+                      </svg>
+                      <span>{topic.title}</span>
+                    </span>
+                    <span class="topic-count">{topic.notes.length}</span>
+                  </button>
+
+                  <ol class="topic-notes-list">
+                    {topic.notes.map((note, idx) => {
+                      const isActive = note.slug === currentSlug;
+                      return (
+                        <li>
+                          <a
+                            href={note.url}
+                            class="sidebar-note-link"
+                            aria-current={isActive ? 'page' : undefined}
+                          >
+                            <span class="sidebar-note-num">{idx + 1}.</span>
+                            <span>{note.entry.data.title}</span>
+                          </a>
+                        </li>
+                      );
+                    })}
+                  </ol>
+                </div>
+              );
+            })}
+          </div>
         </div>
       );
     })}
@@ -85,10 +107,19 @@ const { domains, paths, currentSlug, currentDomain } = Astro.props;
 
 <script is:inline>
   (function () {
-    var triggers = document.querySelectorAll('.domain-trigger');
-    triggers.forEach(function (btn) {
+    document.querySelectorAll('.domain-trigger').forEach(function (btn) {
       btn.addEventListener('click', function () {
         var group = btn.closest('.domain-group');
+        if (!group) return;
+        var isOpen = group.getAttribute('data-open') === 'true';
+        group.setAttribute('data-open', isOpen ? 'false' : 'true');
+        btn.setAttribute('aria-expanded', isOpen ? 'false' : 'true');
+      });
+    });
+
+    document.querySelectorAll('.topic-trigger').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var group = btn.closest('.topic-group');
         if (!group) return;
         var isOpen = group.getAttribute('data-open') === 'true';
         group.setAttribute('data-open', isOpen ? 'false' : 'true');

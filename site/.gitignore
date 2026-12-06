@@ -2,3 +2,4 @@ dist/
 .astro/
 node_modules/
 src/content/notes/
+src/content/topics.json

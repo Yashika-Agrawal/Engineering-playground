@@ -1,0 +1,80 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import Sidebar from '../../components/Sidebar.astro';
+import {
+  getPathsWithSteps,
+  getPublishedNotes,
+  getSidebarDomains,
+  withBase,
+  type SidebarDomainGroup,
+} from '../../lib/notes';
+
+export async function getStaticPaths() {
+  const allNotes = await getPublishedNotes();
+  const sidebarDomains = getSidebarDomains(allNotes);
+  const paths = getPathsWithSteps(allNotes);
+
+  return sidebarDomains.map((domainGroup) => ({
+    params: { domain: domainGroup.domain.key },
+    props: { domainGroup, sidebarDomains, paths },
+  }));
+}
+
+interface Props {
+  domainGroup: SidebarDomainGroup;
+  sidebarDomains: SidebarDomainGroup[];
+  paths: ReturnType<typeof getPathsWithSteps>;
+}
+
+const { domainGroup, sidebarDomains, paths } = Astro.props;
+---
+
+<BaseLayout
+  title={`${domainGroup.domain.name} — Engineering Playground`}
+  description={domainGroup.domain.description}
+>
+  <div class="page-shell">
+    <Sidebar
+      domains={sidebarDomains}
+      paths={paths}
+      currentDomain={domainGroup.domain.key}
+    />
+
+    <main class="article-column">
+      <div class="article-container">
+        <nav class="breadcrumb" aria-label="Breadcrumb">
+          <a href={withBase('/')}>Home</a>
+          <span aria-hidden="true">/</span>
+          <span class="breadcrumb-current">{domainGroup.domain.name}</span>
+        </nav>
+
+        <h1 class="article-title">{domainGroup.domain.name}</h1>
+        <p class="article-lede">{domainGroup.domain.description}</p>
+
+        <div class="article-meta">
+          <span class="article-meta-item">{domainGroup.topics.length} topics</span>
+          <span class="article-meta-item">{domainGroup.notes.length} notes</span>
+        </div>
+
+        <div class="card-stack">
+          {domainGroup.topics.map((topic, idx) => (
+            <a href={topic.url} class="lesson-card">
+              <span class="lesson-num">{idx + 1}</span>
+              <div class="lesson-card-body">
+                <div class="lesson-card-title">
+                  <span>{topic.title}</span>
+                  <span class="lesson-card-meta">
+                    {topic.notes.length} {topic.notes.length === 1 ? 'note' : 'notes'}
+                  </span>
+                </div>
+                {topic.summary && (
+                  <p class="lesson-card-summary">{topic.summary}</p>
+                )}
+              </div>
+            </a>
+          ))}
+        </div>
+      </div>
+    </main>
+  </div>
+</BaseLayout>

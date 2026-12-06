@@ -24,13 +24,15 @@ const paths = getPathsWithSteps(allNotes);
         </p>
 
         <p style="color: var(--text-secondary); margin-bottom: 24px;">
-          {allNotes.length} published notes across {sidebarDomains.length} domains. Pick a note from the sidebar to start reading.
+          {allNotes.length} published notes across {sidebarDomains.length} domains. Pick a domain below or a lesson from the sidebar.
         </p>
 
         <div class="prev-next-grid">
           {sidebarDomains.map((group) => (
-            <a href={group.notes[0]?.url} class="nav-card">
-              <span class="nav-card-label">{group.notes.length} notes</span>
+            <a href={group.url} class="nav-card">
+              <span class="nav-card-label">
+                {group.topics.length} {group.topics.length === 1 ? 'topic' : 'topics'} · {group.notes.length} notes
+              </span>
               <span class="nav-card-title">{group.domain.name}</span>
             </a>
           ))}

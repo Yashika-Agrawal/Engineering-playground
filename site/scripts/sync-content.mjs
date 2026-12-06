@@ -2,12 +2,16 @@ import fs from 'node:fs';
 import path from 'node:path';
 import matter from 'gray-matter';
 import {
+  SITE_ROOT,
   TARGET_NOTES_DIR,
   createFrontmatterSchema,
   loadDomains,
   validateNoteFile,
+  validateTopicFile,
   walkRepoFiles,
 } from './content-utils.mjs';
+
+const TARGET_TOPICS_FILE = path.join(SITE_ROOT, 'src', 'content', 'topics.json');
 
 function stripLeadingH1(rawMarkdown) {
   const endIdx = rawMarkdown.indexOf('\n---', 3);
@@ -21,16 +25,44 @@ function stripLeadingH1(rawMarkdown) {
 export function syncContent({ quiet = false } = {}) {
   const domains = loadDomains();
   const schema = createFrontmatterSchema(Object.keys(domains));
-  const { markdownFiles, assetFiles } = walkRepoFiles();
+  const { markdownFiles, topicFiles, assetFiles } = walkRepoFiles();
 
   fs.rmSync(TARGET_NOTES_DIR, { recursive: true, force: true });
   fs.mkdirSync(TARGET_NOTES_DIR, { recursive: true });
+
+  const topicsData = {};
+  for (const { fullPath, relPath } of topicFiles) {
+    const parts = relPath.split(path.sep);
+    if (parts.length !== 3) {
+      console.warn(`[sync-content] WARN: Ignoring _topic.md outside <domain>/<topic>/: ${relPath}`);
+      continue;
+    }
+    const validation = validateTopicFile(fullPath);
+    if (!validation.ok) {
+      console.warn(`[sync-content] WARN: Invalid ${relPath} (${validation.errors.join('; ')})`);
+      continue;
+    }
+    const [domain, topic] = parts;
+    topicsData[`${domain}/${topic}`] = {
+      domain,
+      topic,
+      ...validation.data,
+    };
+  }
+
+  fs.mkdirSync(path.dirname(TARGET_TOPICS_FILE), { recursive: true });
+  fs.writeFileSync(TARGET_TOPICS_FILE, JSON.stringify(topicsData, null, 2), 'utf-8');
 
   let publishedCount = 0;
   let draftCount = 0;
   let skippedCount = 0;
 
   for (const { fullPath, relPath } of markdownFiles) {
+    const parts = relPath.split(path.sep);
+    if (parts.length !== 3) {
+      console.warn(`[sync-content] WARN: Note outside <domain>/<topic>/<note>.md: ${relPath}`);
+    }
+
     const validation = validateNoteFile(fullPath, schema);
     if (!validation.ok) {
       skippedCount++;
@@ -58,7 +90,7 @@ export function syncContent({ quiet = false } = {}) {
 
   if (!quiet) {
     console.log(
-      `[sync-content] Synced ${publishedCount} published notes (${draftCount} drafts, ${skippedCount} skipped) and ${assetFiles.length} assets.`
+      `[sync-content] Synced ${publishedCount} published notes (${draftCount} drafts, ${skippedCount} skipped), ${Object.keys(topicsData).length} topics, and ${assetFiles.length} assets.`
     );
   }
 }

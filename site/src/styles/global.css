@@ -329,32 +329,101 @@ button {
   flex-shrink: 0;
 }
 
-.domain-notes-list {
+.domain-topics-list {
   display: none;
-  padding: 4px 0 8px 18px;
+  padding: 2px 0 6px 10px;
+}
+
+.domain-group[data-open='true'] .domain-topics-list {
+  display: block;
+}
+
+.topic-group {
+  margin: 2px 0;
+}
+
+.topic-trigger {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 8px;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 13px;
+  font-weight: 500;
+  text-align: left;
+}
+
+.topic-trigger:hover {
+  color: var(--text);
+  background: rgba(0, 0, 0, 0.03);
+}
+
+:root[data-theme='dark'] .topic-trigger:hover {
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.topic-trigger-left {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.topic-chevron {
+  width: 12px;
+  height: 12px;
+  color: var(--text-muted);
+  transition: transform 150ms ease;
+  flex-shrink: 0;
+}
+
+.topic-group[data-open='true'] .topic-chevron {
+  transform: rotate(90deg);
+}
+
+.topic-count {
+  font-size: 12px;
+  color: var(--text-muted);
+  flex-shrink: 0;
+}
+
+.topic-notes-list {
+  display: none;
+  padding: 2px 0 6px 14px;
   margin: 0;
   list-style: none;
 }
 
-.domain-group[data-open='true'] .domain-notes-list {
+.topic-group[data-open='true'] .topic-notes-list {
   display: block;
-}
-
-.topic-label {
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--text-muted);
-  margin: 10px 0 4px 10px;
 }
 
 .sidebar-note-link {
-  display: block;
-  padding: 7px 10px;
+  display: flex;
+  align-items: baseline;
+  gap: 7px;
+  padding: 6px 10px;
   margin: 2px 0;
   border-radius: var(--radius-sm);
   font-size: 13.5px;
   line-height: 1.35;
   color: var(--text-secondary);
+}
+
+.sidebar-note-num {
+  font-size: 12px;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+  flex-shrink: 0;
+}
+
+.sidebar-note-link[aria-current='page'] .sidebar-note-num {
+  color: var(--accent);
 }
 
 .sidebar-note-link:hover {
@@ -467,7 +536,119 @@ button {
   color: var(--accent);
   font-size: 12.5px;
   font-weight: 500;
+}
+
+.badge-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
   margin-bottom: 14px;
+}
+
+.lesson-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: var(--bg-surface);
+  color: var(--text-secondary);
+  font-size: 12.5px;
+  font-weight: 500;
+}
+
+.start-here-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 10px 20px;
+  border-radius: 10px;
+  background: var(--accent);
+  color: #ffffff;
+  font-size: 14.5px;
+  font-weight: 500;
+  margin-bottom: 28px;
+}
+
+.start-here-btn:hover {
+  opacity: 0.92;
+}
+
+.card-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.lesson-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+  padding: 18px 20px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border);
+  background: var(--bg-surface);
+}
+
+.lesson-card:hover {
+  border-color: var(--border-strong);
+}
+
+.lesson-card--disabled {
+  background: var(--bg-ground);
+  cursor: default;
+}
+
+.lesson-card--disabled:hover {
+  border-color: var(--border);
+}
+
+.lesson-num {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  background: var(--bg-ground);
+  border: 1px solid var(--border);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.lesson-card-body {
+  flex: 1;
+  min-width: 0;
+}
+
+.lesson-card-title {
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--text);
+  margin: 0 0 4px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.lesson-card-summary {
+  font-size: 14.5px;
+  color: var(--text-secondary);
+  margin: 0;
+  line-height: 1.5;
+}
+
+.lesson-card-meta {
+  font-size: 12.5px;
+  font-weight: 400;
+  color: var(--text-muted);
+  white-space: nowrap;
 }
 
 .article-title {

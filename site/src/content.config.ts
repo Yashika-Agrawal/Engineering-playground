@@ -7,7 +7,6 @@ const notes = defineCollection({
     title: z.string(),
     summary: z.string(),
     domain: z.string(),
-    topic: z.string().optional(),
     level: z.enum(['beginner', 'intermediate', 'advanced']),
     tags: z.array(z.string()).default([]),
     order: z.number().optional(),

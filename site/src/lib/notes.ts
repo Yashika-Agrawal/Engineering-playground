@@ -1,6 +1,7 @@
 import { getCollection, type CollectionEntry } from 'astro:content';
 import domainsData from '../data/domains.json';
 import pathsData from '../data/paths.json';
+import topicsData from '../content/topics.json';
 
 export type NoteEntry = CollectionEntry<'notes'>;
 
@@ -9,6 +10,14 @@ export interface DomainInfo {
   name: string;
   description: string;
   icon: string;
+  order: number;
+}
+
+export interface TopicMeta {
+  domain: string;
+  topic: string;
+  title: string;
+  summary: string;
   order: number;
 }
 
@@ -31,17 +40,19 @@ export interface PathInfo {
 export interface EnrichedNote {
   entry: NoteEntry;
   slug: string;
+  topicKey: string;
   url: string;
   readTimeMinutes: number;
   hasDiagram: boolean;
   inShort: string | null;
-  cleanedBody: string;
 }
 
 const domainsMap = domainsData as Record<
   string,
   { name: string; description: string; icon: string; order: number }
 >;
+
+const topicsMap = topicsData as Record<string, TopicMeta>;
 
 const rawPaths = pathsData as Array<{
   name: string;
@@ -62,17 +73,13 @@ export function computeReadTime(markdown: string): number {
 }
 
 export function extractNoteParts(body: string): {
-  cleanedBody: string;
   inShort: string | null;
   hasDiagram: boolean;
 } {
   let text = body.trim();
   const hasDiagram = /!\[[^\]]*\]\([^)]+\)/.test(text);
-
-  // Remove the leading markdown H1 so the page template renders the single <h1>
   text = text.replace(/^#\s+[^\n]+\n+/, '');
 
-  // Check if the body starts with a blockquote labelled "In short"
   let inShort: string | null = null;
   const inShortMatch = text.match(
     /^(?:>\s*\*{0,2}In short:?\*{0,2}\s*(.+)(?:\n>\s*(.+))*)/i
@@ -83,15 +90,22 @@ export function extractNoteParts(body: string): {
       .map((line) => line.replace(/^>\s*/, '').replace(/^\*{0,2}In short:?\*{0,2}\s*/i, '').trim())
       .filter(Boolean);
     inShort = blockLines.join(' ');
-    text = text.slice(inShortMatch[0].length).trim();
   }
 
-  return { cleanedBody: text, inShort, hasDiagram };
+  return { inShort, hasDiagram };
 }
 
 export function noteUrl(slug: string): string {
   const base = import.meta.env.BASE_URL.replace(/\/$/, '');
   return `${base}/notes/${slug}/`;
+}
+
+export function domainUrl(domainKey: string): string {
+  return withBase(`/domains/${domainKey}/`);
+}
+
+export function topicUrl(domainKey: string, topicKey: string): string {
+  return withBase(`/domains/${domainKey}/${topicKey}/`);
 }
 
 export function withBase(path: string): string {
@@ -100,19 +114,31 @@ export function withBase(path: string): string {
   return `${base}${clean}`;
 }
 
+function deriveTopicKey(id: string): string {
+  const parts = id.split('/');
+  return parts.length >= 3 ? parts[1] : 'fundamentals';
+}
+
+function formatFallbackTitle(slug: string): string {
+  return slug
+    .split('-')
+    .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
+    .join(' ');
+}
+
 export async function getPublishedNotes(): Promise<EnrichedNote[]> {
   const entries = await getCollection('notes', ({ data }) => data.status === 'published');
   return entries.map((entry) => {
     const rawBody = entry.body ?? '';
-    const { cleanedBody, inShort, hasDiagram } = extractNoteParts(rawBody);
+    const { inShort, hasDiagram } = extractNoteParts(rawBody);
     return {
       entry,
       slug: entry.id,
+      topicKey: deriveTopicKey(entry.id),
       url: noteUrl(entry.id),
       readTimeMinutes: computeReadTime(rawBody),
       hasDiagram,
       inShort,
-      cleanedBody,
     };
   });
 }
@@ -127,12 +153,17 @@ export function sortNotes(notes: EnrichedNote[]): EnrichedNote[] {
 }
 
 export interface SidebarTopicGroup {
-  topic: string | null;
+  key: string;
+  title: string;
+  summary: string;
+  order: number;
+  url: string;
   notes: EnrichedNote[];
 }
 
 export interface SidebarDomainGroup {
   domain: DomainInfo;
+  url: string;
   notes: EnrichedNote[];
   topics: SidebarTopicGroup[];
 }
@@ -147,27 +178,35 @@ export function getSidebarDomains(notes: EnrichedNote[]): SidebarDomainGroup[] {
   }
 
   const groups: SidebarDomainGroup[] = [];
-  for (const [key, domainNotes] of byDomain.entries()) {
-    const meta = domainsMap[key];
-    const sorted = sortNotes(domainNotes);
-
+  for (const [domainKey, domainNotes] of byDomain.entries()) {
+    const meta = domainsMap[domainKey];
     const topicMap = new Map<string, EnrichedNote[]>();
-    for (const n of sorted) {
-      const t = n.entry.data.topic ?? '';
-      if (!topicMap.has(t)) topicMap.set(t, []);
-      topicMap.get(t)!.push(n);
+
+    for (const n of domainNotes) {
+      if (!topicMap.has(n.topicKey)) topicMap.set(n.topicKey, []);
+      topicMap.get(n.topicKey)!.push(n);
     }
 
-    const topics: SidebarTopicGroup[] = Array.from(topicMap.entries()).map(
-      ([topic, tNotes]) => ({
-        topic: topic || null,
-        notes: sortNotes(tNotes),
+    const topics: SidebarTopicGroup[] = Array.from(topicMap.entries())
+      .map(([topicKey, tNotes]) => {
+        const tMeta = topicsMap[`${domainKey}/${topicKey}`];
+        return {
+          key: topicKey,
+          title: tMeta?.title ?? formatFallbackTitle(topicKey),
+          summary: tMeta?.summary ?? '',
+          order: tMeta?.order ?? Number.MAX_SAFE_INTEGER,
+          url: topicUrl(domainKey, topicKey),
+          notes: sortNotes(tNotes),
+        };
       })
-    );
+      .sort((a, b) => (a.order !== b.order ? a.order - b.order : a.title.localeCompare(b.title)));
+
+    const orderedDomainNotes = topics.flatMap((t) => t.notes);
 
     groups.push({
-      domain: { key, ...meta },
-      notes: sorted,
+      domain: { key: domainKey, ...meta },
+      url: domainUrl(domainKey),
+      notes: orderedDomainNotes,
       topics,
     });
   }
@@ -213,60 +252,93 @@ export function getPathsWithSteps(notes: EnrichedNote[]): PathInfo[] {
   });
 }
 
-export function getPrevNextForNote(
+export function getNoteStudyContext(
   note: EnrichedNote,
-  allNotes: EnrichedNote[],
+  sidebarDomains: SidebarDomainGroup[],
   paths: PathInfo[]
 ): {
-  prev: { title: string; url?: string; comingSoon?: boolean } | null;
-  next: { title: string; url?: string; comingSoon?: boolean } | null;
+  domainGroup: SidebarDomainGroup | null;
+  topicGroup: SidebarTopicGroup | null;
+  lessonNumber: number;
+  lessonTotal: number;
+  prev: { title: string; url: string; subtitle?: string } | null;
+  next: { title: string; url: string; subtitle?: string } | null;
   activePath: { title: string; step: number; total: number; name: string } | null;
 } {
-  const notePathRef = note.entry.data.paths?.[0];
-  if (notePathRef) {
-    const pathObj = paths.find((p) => p.name === notePathRef.name);
-    if (pathObj) {
-      const idx = pathObj.steps.findIndex((s) => s.slug === note.slug);
-      if (idx !== -1) {
-        const prevStep = idx > 0 ? pathObj.steps[idx - 1] : null;
-        const nextStep = idx < pathObj.steps.length - 1 ? pathObj.steps[idx + 1] : null;
-        return {
-          prev: prevStep
-            ? {
-                title: prevStep.title,
-                url: prevStep.slug ? noteUrl(prevStep.slug) : undefined,
-                comingSoon: prevStep.comingSoon,
-              }
-            : null,
-          next: nextStep
-            ? {
-                title: nextStep.title,
-                url: nextStep.slug ? noteUrl(nextStep.slug) : undefined,
-                comingSoon: nextStep.comingSoon,
-              }
-            : null,
-          activePath: {
-            name: pathObj.name,
-            title: pathObj.title,
-            step: notePathRef.step,
-            total: pathObj.totalCount,
-          },
-        };
+  const domainGroup =
+    sidebarDomains.find((d) => d.domain.key === note.entry.data.domain) ?? null;
+  const topicIdx =
+    domainGroup?.topics.findIndex((t) => t.key === note.topicKey) ?? -1;
+  const topicGroup =
+    domainGroup && topicIdx >= 0 ? domainGroup.topics[topicIdx] : null;
+
+  const noteIdx = topicGroup
+    ? topicGroup.notes.findIndex((n) => n.slug === note.slug)
+    : -1;
+
+  const lessonNumber = noteIdx >= 0 ? noteIdx + 1 : 1;
+  const lessonTotal = topicGroup ? topicGroup.notes.length : 1;
+
+  let prevNote: EnrichedNote | null = null;
+  let prevTopicTitle: string | undefined;
+  let nextNote: EnrichedNote | null = null;
+  let nextTopicTitle: string | undefined;
+
+  if (topicGroup && noteIdx >= 0) {
+    if (noteIdx > 0) {
+      prevNote = topicGroup.notes[noteIdx - 1];
+    } else if (domainGroup && topicIdx > 0) {
+      const prevTopic = domainGroup.topics[topicIdx - 1];
+      if (prevTopic.notes.length > 0) {
+        prevNote = prevTopic.notes[prevTopic.notes.length - 1];
+        prevTopicTitle = prevTopic.title;
+      }
+    }
+
+    if (noteIdx < topicGroup.notes.length - 1) {
+      nextNote = topicGroup.notes[noteIdx + 1];
+    } else if (domainGroup && topicIdx < domainGroup.topics.length - 1) {
+      const nextTopic = domainGroup.topics[topicIdx + 1];
+      if (nextTopic.notes.length > 0) {
+        nextNote = nextTopic.notes[0];
+        nextTopicTitle = nextTopic.title;
       }
     }
   }
 
-  // Fallback to domain order
-  const domainNotes = sortNotes(
-    allNotes.filter((n) => n.entry.data.domain === note.entry.data.domain)
-  );
-  const idx = domainNotes.findIndex((n) => n.slug === note.slug);
-  const prevNote = idx > 0 ? domainNotes[idx - 1] : null;
-  const nextNote = idx >= 0 && idx < domainNotes.length - 1 ? domainNotes[idx + 1] : null;
+  let activePath: { title: string; step: number; total: number; name: string } | null = null;
+  const notePathRef = note.entry.data.paths?.[0];
+  if (notePathRef) {
+    const pathObj = paths.find((p) => p.name === notePathRef.name);
+    if (pathObj) {
+      activePath = {
+        name: pathObj.name,
+        title: pathObj.title,
+        step: notePathRef.step,
+        total: pathObj.totalCount,
+      };
+    }
+  }
 
   return {
-    prev: prevNote ? { title: prevNote.entry.data.title, url: prevNote.url } : null,
-    next: nextNote ? { title: nextNote.entry.data.title, url: nextNote.url } : null,
-    activePath: null,
+    domainGroup,
+    topicGroup,
+    lessonNumber,
+    lessonTotal,
+    prev: prevNote
+      ? {
+          title: prevNote.entry.data.title,
+          url: prevNote.url,
+          subtitle: prevTopicTitle ? `Previous topic: ${prevTopicTitle}` : undefined,
+        }
+      : null,
+    next: nextNote
+      ? {
+          title: nextNote.entry.data.title,
+          url: nextNote.url,
+          subtitle: nextTopicTitle ? `Next topic: ${nextTopicTitle}` : undefined,
+        }
+      : null,
+    activePath,
   };
 }
