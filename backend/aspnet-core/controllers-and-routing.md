@@ -5,7 +5,7 @@ domain: backend
 level: beginner
 tags: [aspnet-core, controllers, routing, http]
 order: 1
-status: draft
+status: published
 ---
 
 # Controllers and Routing
