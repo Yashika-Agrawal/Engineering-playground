@@ -1,3 +1,14 @@
+---
+title: Intro to CI/CD
+summary: "Core CI/CD concepts, automated pipelines, and deployment stages."
+domain: cloud-devops
+topic: CI/CD
+level: beginner
+tags: [ci-cd, automation]
+order: 1
+status: published
+---
+
 # Intro to CI/CD Pipeline
 
 Continuous Integration and Continuous Deployment (CI/CD) automates the workflow of building, testing, deploying, maintaining, and monitoring applications, removing manual and error-prone deployment steps.

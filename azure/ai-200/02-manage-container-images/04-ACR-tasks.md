@@ -1,3 +1,14 @@
+---
+title: Building Images with ACR Tasks
+summary: "Building, running, and pushing container images directly in Azure using ACR Tasks."
+domain: cloud-devops
+topic: Azure Containers
+level: intermediate
+tags: [azure, acr, acr-tasks]
+order: 4
+status: published
+---
+
 # Building Images with ACR Tasks
 
 What if you don't wanto run those docker commands everytime you want to push a image to ACR ? What if you don't want docker running in the background?

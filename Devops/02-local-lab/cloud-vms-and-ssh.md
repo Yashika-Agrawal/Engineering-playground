@@ -1,3 +1,14 @@
+---
+title: Cloud VMs & Remote SSH
+summary: "VM instances, security groups, and SSH key pairs for remote server access."
+domain: cloud-devops
+topic: Local Lab
+level: beginner
+tags: [ssh, vm, cloud, security-groups]
+order: 2
+status: published
+---
+
 # Cloud VMs & Remote SSH Setup
 
 Instances: Server or a virtual machine

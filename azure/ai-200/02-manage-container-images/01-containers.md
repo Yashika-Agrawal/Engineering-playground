@@ -1,3 +1,14 @@
+---
+title: Containers Overview
+summary: "Why containers solve environment drift compared to virtual machines."
+domain: cloud-devops
+topic: Azure Containers
+level: beginner
+tags: [azure, docker, containers]
+order: 1
+status: published
+---
+
 # Containers
 
 Solving the problem it works on my machine by replicating our local device configs ( bundles runtime, code, tools) to a container which production also use. That's how docker was introduced as a container.

@@ -1,3 +1,14 @@
+---
+title: GitHub Actions with a Self-Hosted Runner
+summary: "Setting up a local Ubuntu VM as a self-hosted runner and automating deployment."
+domain: cloud-devops
+topic: CI/CD
+level: intermediate
+tags: [github-actions, self-hosted-runner, ci-cd]
+order: 3
+status: published
+---
+
 # GitHub Actions with a Self-Hosted Runner
 
 ## 1. Objective

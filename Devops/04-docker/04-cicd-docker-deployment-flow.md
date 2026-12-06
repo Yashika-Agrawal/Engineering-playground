@@ -1,3 +1,14 @@
+---
+title: Automated CI/CD & Docker Deployment Flow
+summary: "End-to-end visual overview from commit push to live Docker container."
+domain: cloud-devops
+topic: Docker & Reverse Proxy
+level: intermediate
+tags: [docker, ci-cd, deployment]
+order: 4
+status: published
+---
+
 # Automated CI/CD & Docker Deployment Flow
 
 This document provides a fast visual overview of the entire end-to-end deployment pipeline.

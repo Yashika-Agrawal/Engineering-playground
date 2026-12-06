@@ -1,3 +1,14 @@
+---
+title: Separate CI/CD Pipelines in a Monorepo
+summary: "Structuring per-service CI/CD pipelines and docker-compose.yml in a multi-service monorepo."
+domain: cloud-devops
+topic: CI/CD
+level: intermediate
+tags: [monorepo, ci-cd, docker-compose]
+order: 4
+status: published
+---
+
 # Separate CI/CD Pipelines in a Monorepo (Multi-Service Docker Compose)
 
 ## The Question

@@ -28,5 +28,5 @@ it for quick revision.
 | distributed-systems | queues, Kafka, idempotency | planned |
 | ai | embeddings, RAG, agents | planned |
 
-Questions waiting to become notes live in [BACKLOG.md](BACKLOG.md).
+Questions waiting to become notes live in [Backlog.md](Backlog.md).
 New notes start from [_template.md](_template.md).

@@ -1,3 +1,14 @@
+---
+title: EF Core Migrations
+summary: How EF Core Migrations evolve database tables safely using versioned schema snapshots.
+domain: languages
+topic: C#
+level: beginner
+tags: [csharp, ef-core, migrations, database]
+order: 2
+status: published
+---
+
 # EF Core Migrations (Quick Revision)
 
 ## Problem: How do we safely evolve database tables as our app grows?

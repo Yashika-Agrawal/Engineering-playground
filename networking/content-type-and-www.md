@@ -1,3 +1,17 @@
+---
+title: Content-Type and www
+summary: How the Content-Type header tells the browser what a response is, and how URLs and www redirects work.
+domain: networking
+topic: HTTP
+level: beginner
+tags: [http, content-type, url]
+order: 1
+status: published
+paths:
+  - name: request-journey
+    step: 1
+---
+
 # Content-Type and how the browser reads a response
 
 Stage: a response arrives at the browser

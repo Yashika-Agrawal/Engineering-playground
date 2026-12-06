@@ -1,3 +1,14 @@
+---
+title: DuckDNS, Caddy & Automated SSL
+summary: "Free dynamic DNS with DuckDNS and automatic HTTPS certificates with Caddy."
+domain: cloud-devops
+topic: Docker & Reverse Proxy
+level: intermediate
+tags: [caddy, duckdns, ssl, https]
+order: 5
+status: published
+---
+
 # DuckDNS, Caddy Reverse Proxy & Automated SSL (HTTPS)
 
 ## 1. Why Are We Doing This? (The Goal)

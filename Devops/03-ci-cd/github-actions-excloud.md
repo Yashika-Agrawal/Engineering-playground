@@ -1,3 +1,14 @@
+---
+title: GitHub Actions with Excloud
+summary: "Classroom deployment using GitHub-hosted runners and SSH."
+domain: cloud-devops
+topic: CI/CD
+level: beginner
+tags: [github-actions, ci-cd, ssh]
+order: 2
+status: published
+---
+
 # Github Actions for CI/CD
 
 Make a folder name .github in your project root directory, inside that make a folder named workflows, inside workflows have a .yml file which github will treat as ci/cd.

@@ -1,3 +1,14 @@
+---
+title: Azure Key Vault
+summary: "Storing API keys and secrets securely in Azure Key Vault using Managed Identity."
+domain: cloud-devops
+topic: Azure Security
+level: beginner
+tags: [azure, key-vault, security]
+order: 1
+status: published
+---
+
 # Azure Key Vault
 
 Azure key vault is a cloud service used to securely store and manage sensitive info. Applications get this info at runtime.

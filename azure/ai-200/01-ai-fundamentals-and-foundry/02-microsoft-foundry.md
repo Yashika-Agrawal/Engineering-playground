@@ -1,3 +1,14 @@
+---
+title: Microsoft Foundry Setup
+summary: "Deploying a Microsoft Foundry resource, setting up a project, and creating a workspace."
+domain: cloud-devops
+topic: Azure AI-200
+level: beginner
+tags: [azure, ai-200, foundry]
+order: 2
+status: published
+---
+
 You can Deploy microsoft foundry as resource ( organization level) -> set up project ( team level) -> workspace
 
 Steps:

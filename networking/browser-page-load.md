@@ -1,3 +1,21 @@
+---
+title: Browser page load
+summary: What the browser actually does between pressing Enter and seeing a page.
+domain: networking
+topic: HTTP
+level: beginner
+tags: [http, browser]
+order: 2
+status: published
+paths:
+  - name: request-journey
+    step: 2
+quiz:
+  question: Which header tells the browser to treat a response as HTML?
+  options: [Content-Length, Content-Type, Accept, Host]
+  answer: 1
+---
+
 # Browser page load: one request leads to many
 
 Stage: browser, after the first response

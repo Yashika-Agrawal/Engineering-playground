@@ -1,3 +1,14 @@
+---
+title: Multipass VM & Nginx Deployment
+summary: "Local Ubuntu VM setup with Multipass, Linux commands, building RailRush, and serving with Nginx."
+domain: cloud-devops
+topic: Local Lab
+level: beginner
+tags: [multipass, vm, linux, nginx]
+order: 1
+status: published
+---
+
 # Deploying with MultiPass
 
 multipass will be used to make ci cd pipelines, make VM , deploy in linux locally.

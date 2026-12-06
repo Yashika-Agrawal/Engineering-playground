@@ -1,3 +1,14 @@
+---
+title: SSL vs TLS
+summary: "What SSL and TLS do: encryption, authentication, and how HTTPS works on port 443."
+domain: networking
+topic: Security & TLS
+level: beginner
+tags: [tls, ssl, https, security]
+order: 3
+status: published
+---
+
 # SSL vs TLS (Secure Sockets Layer vs Transport Layer Security)
 
 ## 1. What is SSL vs TLS?

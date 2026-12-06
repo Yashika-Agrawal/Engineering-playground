@@ -1,3 +1,14 @@
+---
+title: Docker Image Tags & Running Databases
+summary: "Immutable image tags in CI/CD and running persistent databases in Docker."
+domain: cloud-devops
+topic: Docker & Reverse Proxy
+level: intermediate
+tags: [docker, databases, tagging]
+order: 9
+status: published
+---
+
 # Docker Image Tags & Running Databases in Docker
 
 ## 1. Why Run Databases in Docker?

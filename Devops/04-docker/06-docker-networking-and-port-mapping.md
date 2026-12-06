@@ -1,3 +1,14 @@
+---
+title: Docker Networking & Port Mapping
+summary: "How ports, container port mapping, and internal Docker bridge networks work."
+domain: cloud-devops
+topic: Docker & Reverse Proxy
+level: intermediate
+tags: [docker, networking, ports]
+order: 6
+status: published
+---
+
 # Docker Networking, Port Mapping & Docker Compose
 
 ## 1. What is a "Port"? (Real-World Analogy)

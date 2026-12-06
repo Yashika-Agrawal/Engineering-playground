@@ -1,3 +1,14 @@
+---
+title: Docker Compose & Caddy Setup
+summary: "Line-by-line breakdown of docker-compose.yml, Caddyfile, and zero-downtime updates."
+domain: cloud-devops
+topic: Docker & Reverse Proxy
+level: intermediate
+tags: [docker-compose, caddy, reverse-proxy]
+order: 7
+status: published
+---
+
 # Docker Compose & Caddy Reverse Proxy Architecture
 
 ## 1. High-Level Concept: Why Do We Need Docker Compose and Caddy?

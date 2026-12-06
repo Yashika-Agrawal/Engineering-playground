@@ -1,0 +1,56 @@
+{
+  "networking": {
+    "name": "Networking",
+    "description": "HTTP, browser, DNS, TCP/TLS, and how requests travel across the wire.",
+    "icon": "globe",
+    "order": 1
+  },
+  "backend": {
+    "name": "Backend",
+    "description": "Servers, middleware, routing, authentication, caching, and background jobs.",
+    "icon": "server",
+    "order": 2
+  },
+  "database": {
+    "name": "Database",
+    "description": "SQL, indexes, query plans, transactions, and storage.",
+    "icon": "database",
+    "order": 3
+  },
+  "languages": {
+    "name": "Languages",
+    "description": "Programming language specifics, runtimes, and ORMs such as C# and EF Core.",
+    "icon": "code",
+    "order": 4
+  },
+  "lld": {
+    "name": "Low-Level Design",
+    "description": "OOP, SOLID principles, and design patterns.",
+    "icon": "layers",
+    "order": 5
+  },
+  "hld": {
+    "name": "High-Level Design",
+    "description": "System design, scaling, load balancing, and architecture.",
+    "icon": "network",
+    "order": 6
+  },
+  "distributed-systems": {
+    "name": "Distributed Systems",
+    "description": "Queues, Kafka, consensus, replication, and idempotency.",
+    "icon": "git-branch",
+    "order": 7
+  },
+  "cloud-devops": {
+    "name": "Cloud and DevOps",
+    "description": "Linux, VMs, CI/CD, Docker, reverse proxies, and Azure cloud services.",
+    "icon": "cloud",
+    "order": 8
+  },
+  "ai": {
+    "name": "AI",
+    "description": "Embeddings, RAG, compound AI systems, and agents.",
+    "icon": "sparkles",
+    "order": 9
+  }
+}

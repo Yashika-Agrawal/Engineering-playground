@@ -1,3 +1,14 @@
+---
+title: HTTPS Verification & Reverse Proxy Headers
+summary: "Verifying TLS certificates, HTTP/3 headers, and X-Forwarded-* proxy headers."
+domain: cloud-devops
+topic: Docker & Reverse Proxy
+level: intermediate
+tags: [https, tls, reverse-proxy, headers]
+order: 8
+status: published
+---
+
 # HTTPS Verification & Reverse Proxy Headers (X-Forwarded-*, Host)
 
 > **Core Networking Reference:** For an in-depth breakdown of what SSL/TLS is, encryption, authentication, and the difference between SSL and TLS, see [ssl-vs-tls.md](../../networking/ssl-vs-tls.md).

@@ -1,3 +1,14 @@
+---
+title: AI Agents & Compound AI Systems
+summary: "How compound AI systems and AI agents combine LLMs, tools, and instructions."
+domain: cloud-devops
+topic: Azure AI-200
+level: beginner
+tags: [azure, ai-200, agents]
+order: 3
+status: published
+---
+
 # Intro to Ai Agents and Compound AI Systems
 
 Compound AI systems combines multiple interactive components to perform tasks.

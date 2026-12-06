@@ -1,3 +1,14 @@
+---
+title: Building and Pushing AI Apps to ACR
+summary: "Containerizing a local AI app with Docker and pushing it to Azure Container Registry."
+domain: cloud-devops
+topic: Azure Containers
+level: beginner
+tags: [azure, acr, docker]
+order: 3
+status: published
+---
+
 **Building and running AI app locally with Docker**
 
 Create an AI app:

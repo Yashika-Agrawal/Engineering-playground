@@ -1,3 +1,14 @@
+---
+title: Deploying Containers to Azure Web App
+summary: "Deploying a containerized app to Azure App Services with Managed Identity."
+domain: cloud-devops
+topic: Azure Containers
+level: intermediate
+tags: [azure, app-service, containers]
+order: 5
+status: published
+---
+
 # Deploying container toAzure Web App
 
 Search for Azure web APP, you will see "App Services" -> Create Web App

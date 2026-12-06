@@ -1,3 +1,14 @@
+---
+title: Multi-Platform Architecture & Server Deployment
+summary: "Building AMD64 and ARM64 Docker images with Buildx and deploying containers on Ubuntu."
+domain: cloud-devops
+topic: Docker & Reverse Proxy
+level: intermediate
+tags: [docker, buildx, multi-platform, deployment]
+order: 3
+status: published
+---
+
 # Server Deployment & Multi-Platform Architecture
 
 ## 1. Why Dockerize the Server Deployment?

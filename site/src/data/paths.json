@@ -1,0 +1,21 @@
+[
+  {
+    "name": "request-journey",
+    "title": "Request journey",
+    "description": "Follow one HTTP request from the browser to the database and back.",
+    "planned": [
+      {
+        "step": 3,
+        "title": "Web server"
+      },
+      {
+        "step": 4,
+        "title": "Middleware and routing"
+      },
+      {
+        "step": 5,
+        "title": "Query and indexes"
+      }
+    ]
+  }
+]

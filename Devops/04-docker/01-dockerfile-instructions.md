@@ -1,3 +1,14 @@
+---
+title: Dockerfile Instructions & Multi-Stage Builds
+summary: "Multi-stage Docker builds, Node.js compilation, and minimal Nginx runtime packaging."
+domain: cloud-devops
+topic: Docker & Reverse Proxy
+level: beginner
+tags: [docker, dockerfile, multi-stage]
+order: 1
+status: published
+---
+
 # Docker Fundamentals — Learning Notes
 
 These notes cover the Docker fundamentals we've learned so far, using a **React + Vite frontend** as our practical example. The concepts apply to containerizing many kinds of applications, not just one project.

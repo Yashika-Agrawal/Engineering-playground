@@ -1,3 +1,14 @@
+---
+title: Azure AI Fundamentals
+summary: "Core AI concepts, models, and Azure AI service fundamentals."
+domain: cloud-devops
+topic: Azure AI-200
+level: beginner
+tags: [azure, ai-200, ai]
+order: 1
+status: published
+---
+
 # Azure Ai Cloud Developer Associate
 
 tokens = chunk of text, how model process text. Tokens have tokenized id like 45867.

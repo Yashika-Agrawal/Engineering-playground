@@ -1,3 +1,14 @@
+---
+title: Docker Hub & Automated Registry Push
+summary: "Container registries, image tagging, and pushing images to Docker Hub with GitHub Actions."
+domain: cloud-devops
+topic: Docker & Reverse Proxy
+level: beginner
+tags: [docker, dockerhub, registry]
+order: 2
+status: published
+---
+
 # DockerHub
 
 - Just like we have created docker image and container in last notes, now we need to put this image in our server.

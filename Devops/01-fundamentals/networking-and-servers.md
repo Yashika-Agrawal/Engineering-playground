@@ -1,3 +1,14 @@
+---
+title: Networking and Servers
+summary: "Localhost, DNS, NAT, ports, and port forwarding fundamentals for DevOps."
+domain: cloud-devops
+topic: Fundamentals
+level: beginner
+tags: [devops, networking, ports, dns]
+order: 1
+status: published
+---
+
 # Intro to DevOps
 
 curl https://localhost:3000

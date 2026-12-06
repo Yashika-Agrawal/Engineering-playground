@@ -1,3 +1,14 @@
+---
+title: Azure Container Registry (ACR)
+summary: "Storing, organizing, and securing Docker images in Azure Container Registry."
+domain: cloud-devops
+topic: Azure Containers
+level: beginner
+tags: [azure, acr, containers]
+order: 2
+status: published
+---
+
 # Azure container Registry
 
 Where to store our docker images?
