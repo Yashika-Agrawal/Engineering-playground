@@ -1,0 +1,113 @@
+---
+interface Heading {
+  depth: number;
+  slug: string;
+  text: string;
+}
+
+interface Props {
+  headings: Heading[];
+  slug: string;
+}
+
+const { headings, slug } = Astro.props;
+const h2Headings = headings.filter((h) => h.depth === 2);
+---
+
+<aside class="right-rail" aria-label="On this page">
+  {h2Headings.length > 0 && (
+    <nav aria-label="Table of contents">
+      <p class="toc-label">On this page</p>
+      <ul class="toc-list">
+        {h2Headings.map((h, i) => (
+          <li>
+            <a
+              href={`#${h.slug}`}
+              class="toc-link"
+              data-toc-slug={h.slug}
+              data-active={i === 0 ? 'true' : 'false'}
+            >
+              {h.text}
+            </a>
+          </li>
+        ))}
+      </ul>
+    </nav>
+  )}
+
+  <div class="feedback-box" data-note-slug={slug}>
+    <p class="feedback-title">Was this clear?</p>
+    <div class="feedback-actions">
+      <button type="button" class="feedback-btn" data-feedback="yes">Yes</button>
+      <button type="button" class="feedback-btn" data-feedback="no">Could be clearer</button>
+    </div>
+  </div>
+</aside>
+
+<script is:inline>
+  (function () {
+    // Active heading highlight on scroll
+    var tocLinks = Array.from(document.querySelectorAll('.toc-link'));
+    if (tocLinks.length > 0) {
+      var targets = tocLinks
+        .map(function (link) {
+          var id = link.getAttribute('data-toc-slug');
+          return id ? document.getElementById(id) : null;
+        })
+        .filter(Boolean);
+
+      var setActive = function (slug) {
+        tocLinks.forEach(function (link) {
+          link.setAttribute('data-active', link.getAttribute('data-toc-slug') === slug ? 'true' : 'false');
+        });
+      };
+
+      if ('IntersectionObserver' in window && targets.length > 0) {
+        var observer = new IntersectionObserver(
+          function (entries) {
+            entries.forEach(function (entry) {
+              if (entry.isIntersecting) {
+                setActive(entry.target.id);
+              }
+            });
+          },
+          { rootMargin: '-80px 0px -65% 0px', threshold: 0.1 }
+        );
+        targets.forEach(function (el) {
+          observer.observe(el);
+        });
+      }
+    }
+
+    // Feedback persistence in localStorage
+    var box = document.querySelector('.feedback-box');
+    if (box) {
+      var slug = box.getAttribute('data-note-slug');
+      var buttons = box.querySelectorAll('.feedback-btn');
+      var storageKey = 'ep-feedback';
+
+      try {
+        var saved = JSON.parse(localStorage.getItem(storageKey) || '{}');
+        if (saved[slug]) {
+          buttons.forEach(function (b) {
+            b.setAttribute('data-selected', b.getAttribute('data-feedback') === saved[slug] ? 'true' : 'false');
+          });
+        }
+      } catch (e) {}
+
+      buttons.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var val = btn.getAttribute('data-feedback');
+          buttons.forEach(function (b) {
+            b.setAttribute('data-selected', b === btn ? 'true' : 'false');
+          });
+          try {
+            var all = JSON.parse(localStorage.getItem(storageKey) || '{}');
+            all[slug] = val;
+            localStorage.setItem(storageKey, JSON.stringify(all));
+          } catch (e) {}
+        });
+      });
+    }
+  })();
+</script>

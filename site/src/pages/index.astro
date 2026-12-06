@@ -1,0 +1,41 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Sidebar from '../components/Sidebar.astro';
+import {
+  getPathsWithSteps,
+  getPublishedNotes,
+  getSidebarDomains,
+} from '../lib/notes';
+
+const allNotes = await getPublishedNotes();
+const sidebarDomains = getSidebarDomains(allNotes);
+const paths = getPathsWithSteps(allNotes);
+---
+
+<BaseLayout title="Engineering Playground">
+  <div class="page-shell">
+    <Sidebar domains={sidebarDomains} paths={paths} />
+
+    <main class="article-column">
+      <div class="article-container">
+        <h1 class="article-title">Engineering Playground</h1>
+        <p class="article-lede">
+          Short, diagram-first engineering notes following one request from the browser to the database and back.
+        </p>
+
+        <p style="color: var(--text-secondary); margin-bottom: 24px;">
+          {allNotes.length} published notes across {sidebarDomains.length} domains. Pick a note from the sidebar to start reading.
+        </p>
+
+        <div class="prev-next-grid">
+          {sidebarDomains.map((group) => (
+            <a href={group.notes[0]?.url} class="nav-card">
+              <span class="nav-card-label">{group.notes.length} notes</span>
+              <span class="nav-card-title">{group.domain.name}</span>
+            </a>
+          ))}
+        </div>
+      </div>
+    </main>
+  </div>
+</BaseLayout>

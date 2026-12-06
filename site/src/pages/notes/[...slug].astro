@@ -1,0 +1,287 @@
+---
+import { render } from 'astro:content';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import Sidebar from '../../components/Sidebar.astro';
+import RightRail from '../../components/RightRail.astro';
+import {
+  getPathsWithSteps,
+  getPrevNextForNote,
+  getPublishedNotes,
+  getSidebarDomains,
+  withBase,
+  type EnrichedNote,
+} from '../../lib/notes';
+
+export async function getStaticPaths() {
+  const allNotes = await getPublishedNotes();
+  return allNotes.map((note) => ({
+    params: { slug: note.slug },
+    props: { note, allNotes },
+  }));
+}
+
+interface Props {
+  note: EnrichedNote;
+  allNotes: EnrichedNote[];
+}
+
+const { note, allNotes } = Astro.props;
+const { Content, headings } = await render(note.entry);
+
+const sidebarDomains = getSidebarDomains(allNotes);
+const paths = getPathsWithSteps(allNotes);
+const { prev, next, activePath } = getPrevNextForNote(note, allNotes, paths);
+
+const currentDomainMeta = sidebarDomains.find(
+  (d) => d.domain.key === note.entry.data.domain
+)?.domain;
+
+const levelLabel =
+  note.entry.data.level.charAt(0).toUpperCase() + note.entry.data.level.slice(1);
+const quiz = note.entry.data.quiz;
+const letters = ['A', 'B', 'C', 'D', 'E', 'F'];
+---
+
+<BaseLayout
+  title={`${note.entry.data.title} — Engineering Playground`}
+  description={note.entry.data.summary}
+  showProgress={true}
+>
+  <div class="page-shell">
+    <Sidebar
+      domains={sidebarDomains}
+      paths={paths}
+      currentSlug={note.slug}
+      currentDomain={note.entry.data.domain}
+    />
+
+    <main class="article-column">
+      <article class="article-container" data-note-slug={note.slug}>
+        <nav class="breadcrumb" aria-label="Breadcrumb">
+          {currentDomainMeta ? (
+            <a href={withBase(`/domains/${currentDomainMeta.key}/`)}>
+              {currentDomainMeta.name}
+            </a>
+          ) : (
+            <span>{note.entry.data.domain}</span>
+          )}
+          <span aria-hidden="true">/</span>
+          <span class="breadcrumb-current">{note.entry.data.title}</span>
+        </nav>
+
+        {activePath && (
+          <a href={withBase(`/paths/${activePath.name}/`)} class="path-badge">
+            {activePath.title}, step {activePath.step} of {activePath.total}
+          </a>
+        )}
+
+        <h1 class="article-title">{note.entry.data.title}</h1>
+        <p class="article-lede">{note.entry.data.summary}</p>
+
+        <div class="article-meta">
+          <span class="article-meta-item">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="10" />
+              <polyline points="12 6 12 12 16 14" />
+            </svg>
+            <span>{note.readTimeMinutes} min read</span>
+          </span>
+          <span class="article-meta-item">{levelLabel}</span>
+          {note.hasDiagram && <span class="article-meta-item">Diagram first</span>}
+        </div>
+
+        {note.inShort && (
+          <section class="in-short-box" aria-label="In short">
+            <div class="in-short-label">In short</div>
+            <p class="in-short-text">{note.inShort}</p>
+          </section>
+        )}
+
+        <div class="prose">
+          <Content />
+        </div>
+
+        {quiz && (
+          <section class="quiz-card" data-answer={quiz.answer} aria-label="Check yourself">
+            <div class="quiz-label">Check yourself</div>
+            <p class="quiz-question">{quiz.question}</p>
+            <div class="quiz-options">
+              {quiz.options.map((opt, idx) => (
+                <button
+                  type="button"
+                  class="quiz-option"
+                  data-index={idx}
+                >
+                  <span class="quiz-letter">{letters[idx] ?? idx + 1}</span>
+                  <span>{opt}</span>
+                </button>
+              ))}
+            </div>
+            <p class="quiz-feedback" id="quiz-feedback" aria-live="polite"></p>
+          </section>
+        )}
+
+        <div class="mark-read-row">
+          <button type="button" class="mark-read-btn" id="mark-read-btn" data-read="false">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="20 6 9 17 4 12" />
+            </svg>
+            <span id="mark-read-label">Mark as read</span>
+          </button>
+          <span class="mark-read-hint">
+            Marking this keeps your streak and your path progress.
+          </span>
+        </div>
+
+        {(prev || next) && (
+          <nav class="prev-next-grid" aria-label="Adjacent notes">
+            {prev ? (
+              prev.url ? (
+                <a href={prev.url} class="nav-card">
+                  <span class="nav-card-label">← Previous</span>
+                  <span class="nav-card-title">{prev.title}</span>
+                </a>
+              ) : (
+                <div class="nav-card nav-card--disabled">
+                  <span class="nav-card-label">← Previous</span>
+                  <span class="nav-card-title">
+                    {prev.title}
+                    {prev.comingSoon && <span class="coming-soon-pill">Coming soon</span>}
+                  </span>
+                </div>
+              )
+            ) : (
+              <div></div>
+            )}
+
+            {next ? (
+              next.url ? (
+                <a href={next.url} class="nav-card nav-card--next">
+                  <span class="nav-card-label">
+                    {activePath ? 'Next in this path →' : 'Next →'}
+                  </span>
+                  <span class="nav-card-title">{next.title}</span>
+                </a>
+              ) : (
+                <div class="nav-card nav-card--next nav-card--disabled">
+                  <span class="nav-card-label">
+                    {activePath ? 'Next in this path' : 'Next'}
+                  </span>
+                  <span class="nav-card-title">
+                    {next.title}
+                    {next.comingSoon && <span class="coming-soon-pill">Coming soon</span>}
+                  </span>
+                </div>
+              )
+            ) : (
+              <div></div>
+            )}
+          </nav>
+        )}
+      </article>
+    </main>
+
+    <RightRail headings={headings} slug={note.slug} />
+  </div>
+
+  <script is:inline>
+    (function () {
+      // Quiz interaction
+      var quizCard = document.querySelector('.quiz-card');
+      if (quizCard) {
+        var correctIdx = Number(quizCard.getAttribute('data-answer'));
+        var options = quizCard.querySelectorAll('.quiz-option');
+        var feedback = document.getElementById('quiz-feedback');
+        options.forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            var idx = Number(btn.getAttribute('data-index'));
+            options.forEach(function (b) {
+              var bIdx = Number(b.getAttribute('data-index'));
+              if (bIdx === correctIdx) {
+                b.setAttribute('data-state', 'correct');
+              } else if (bIdx === idx) {
+                b.setAttribute('data-state', 'wrong');
+              } else {
+                b.removeAttribute('data-state');
+              }
+            });
+            if (feedback) {
+              feedback.textContent = idx === correctIdx ? 'Correct.' : 'Not quite — try another option.';
+            }
+          });
+        });
+      }
+
+      // Mark as read & last opened tracking
+      var article = document.querySelector('.article-container');
+      var slug = article ? article.getAttribute('data-note-slug') : '';
+      var readBtn = document.getElementById('mark-read-btn');
+      var readLabel = document.getElementById('mark-read-label');
+      var streakText = document.getElementById('streak-text');
+
+      function getProgress() {
+        try {
+          return JSON.parse(localStorage.getItem('ep-progress') || '{}');
+        } catch (e) {
+          return {};
+        }
+      }
+
+      function saveProgress(data) {
+        try {
+          localStorage.setItem('ep-progress', JSON.stringify(data));
+        } catch (e) {}
+      }
+
+      function todayKey() {
+        return new Date().toISOString().slice(0, 10);
+      }
+
+      function syncReadUi(isRead, streakCount) {
+        if (readBtn && readLabel) {
+          readBtn.setAttribute('data-read', isRead ? 'true' : 'false');
+          readLabel.textContent = isRead ? 'Marked as read' : 'Mark as read';
+        }
+        if (streakText && typeof streakCount === 'number') {
+          streakText.textContent = streakCount + ' day streak';
+        }
+      }
+
+      if (slug) {
+        var progress = getProgress();
+        progress.lastOpened = slug;
+        saveProgress(progress);
+
+        var readList = Array.isArray(progress.read) ? progress.read : [];
+        syncReadUi(readList.indexOf(slug) !== -1, Number(progress.streak || 0));
+
+        if (readBtn) {
+          readBtn.addEventListener('click', function () {
+            var curr = getProgress();
+            var list = Array.isArray(curr.read) ? curr.read : [];
+            var idx = list.indexOf(slug);
+            var nowRead = false;
+
+            if (idx === -1) {
+              list.push(slug);
+              nowRead = true;
+              var today = todayKey();
+              if (curr.lastReadDate !== today) {
+                var yesterday = new Date(Date.now() - 86400000).toISOString().slice(0, 10);
+                curr.streak = curr.lastReadDate === yesterday ? Number(curr.streak || 0) + 1 : 1;
+                curr.lastReadDate = today;
+              }
+            } else {
+              list.splice(idx, 1);
+              nowRead = false;
+            }
+
+            curr.read = list;
+            saveProgress(curr);
+            syncReadUi(nowRead, Number(curr.streak || 0));
+          });
+        }
+      }
+    })();
+  </script>
+</BaseLayout>

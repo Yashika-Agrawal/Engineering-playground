@@ -1,0 +1,19 @@
+{
+  "name": "engineering-playground-site",
+  "type": "module",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "check": "node scripts/check-frontmatter.mjs",
+    "sync": "node scripts/sync-content.mjs",
+    "dev": "ASTRO_TELEMETRY_DISABLED=1 node scripts/dev.mjs",
+    "build": "ASTRO_TELEMETRY_DISABLED=1 node scripts/sync-content.mjs && ASTRO_TELEMETRY_DISABLED=1 astro build",
+    "preview": "ASTRO_TELEMETRY_DISABLED=1 astro preview",
+    "astro": "ASTRO_TELEMETRY_DISABLED=1 astro"
+  },
+  "dependencies": {
+    "astro": "^5.7.0",
+    "gray-matter": "^4.0.3",
+    "zod": "^3.24.2"
+  }
+}
