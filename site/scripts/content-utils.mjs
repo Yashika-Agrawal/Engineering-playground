@@ -49,7 +49,6 @@ export function createFrontmatterSchema(domainKeys) {
       .refine((val) => domainKeys.includes(val), {
         message: `domain must be one of: ${domainKeys.join(', ')}`,
       }),
-    topic: z.string().trim().min(1).optional(),
     level: z.enum(['beginner', 'intermediate', 'advanced']),
     tags: z.array(z.string()).default([]),
     order: z.number().finite().optional(),
@@ -75,8 +74,15 @@ export function createFrontmatterSchema(domainKeys) {
   });
 }
 
+export const topicFrontmatterSchema = z.object({
+  title: z.string().trim().min(1, 'title is required'),
+  summary: z.string().trim().min(1, 'summary is required'),
+  order: z.number().finite('order must be a number'),
+});
+
 export function walkRepoFiles(dir = REPO_ROOT, base = REPO_ROOT) {
   const markdownFiles = [];
+  const topicFiles = [];
   const assetFiles = [];
 
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
@@ -87,6 +93,7 @@ export function walkRepoFiles(dir = REPO_ROOT, base = REPO_ROOT) {
       if (EXCLUDED_DIRS.has(entry.name)) continue;
       const nested = walkRepoFiles(path.join(dir, entry.name), base);
       markdownFiles.push(...nested.markdownFiles);
+      topicFiles.push(...nested.topicFiles);
       assetFiles.push(...nested.assetFiles);
       continue;
     }
@@ -95,7 +102,9 @@ export function walkRepoFiles(dir = REPO_ROOT, base = REPO_ROOT) {
     const relPath = path.relative(base, fullPath);
     const lowerName = entry.name.toLowerCase();
 
-    if (lowerName.endsWith('.md')) {
+    if (lowerName === '_topic.md') {
+      topicFiles.push({ fullPath, relPath });
+    } else if (lowerName.endsWith('.md')) {
       if (EXCLUDED_FILES_LOWER.has(lowerName)) continue;
       markdownFiles.push({ fullPath, relPath });
     } else if (ASSET_EXTENSIONS.has(path.extname(lowerName))) {
@@ -103,7 +112,7 @@ export function walkRepoFiles(dir = REPO_ROOT, base = REPO_ROOT) {
     }
   }
 
-  return { markdownFiles, assetFiles };
+  return { markdownFiles, topicFiles, assetFiles };
 }
 
 export function validateNoteFile(fullPath, schema) {
@@ -133,4 +142,28 @@ export function validateNoteFile(fullPath, schema) {
   }
 
   return { ok: true, isDraft, data: result.data };
+}
+
+export function validateTopicFile(fullPath) {
+  const raw = fs.readFileSync(fullPath, 'utf-8');
+  if (!raw.startsWith('---')) {
+    return { ok: false, errors: ['Missing YAML frontmatter block'] };
+  }
+
+  let parsed;
+  try {
+    parsed = matter(raw);
+  } catch (err) {
+    return { ok: false, errors: [`Invalid YAML frontmatter: ${err.message}`] };
+  }
+
+  const result = topicFrontmatterSchema.safeParse(parsed.data);
+  if (!result.success) {
+    const errors = result.error.issues.map(
+      (issue) => `${issue.path.join('.') || 'frontmatter'}: ${issue.message}`
+    );
+    return { ok: false, errors };
+  }
+
+  return { ok: true, data: result.data };
 }

@@ -10,8 +10,8 @@ it for quick revision.
 
 | Stage | Note |
 |---|---|
-| Response and Content-Type | [Content-Type and www](networking/content-type-and-www.md) |
-| Browser page load | [Browser page load](networking/browser-page-load.md) |
+| Response and Content-Type | [Content-Type and www](networking/web-basics/content-type-and-www.md) |
+| Browser page load | [Browser page load](networking/web-basics/browser-page-load.md) |
 | Web server | (coming) |
 | Middleware, routing | (coming) backend/ |
 | Query, indexes | (coming) database/ |

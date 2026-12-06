@@ -79,7 +79,7 @@ I only typed `http://localhost:3000` once in the browser, but the terminal logge
 2. `GET /.well-known/appspecific/com.chrome.devtools.json HTTP/1.1` — Chrome DevTools looking for inspection configurations.
 3. `GET /favicon.ico HTTP/1.1` — Chrome automatically requesting the tab icon.
 
-This directly confirms the principle from [browser-page-load.md](../../browser-page-load.md): **a page load is not a single request, but a cascade of independent requests initiated automatically by the browser.**
+This directly confirms the principle from [browser-page-load.md](../../web-basics/browser-page-load.md): **a page load is not a single request, but a cascade of independent requests initiated automatically by the browser.**
 
 ---
 

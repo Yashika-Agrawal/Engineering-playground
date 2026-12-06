@@ -2,12 +2,11 @@
 title: "<Topic title>"
 summary: "<One-sentence summary of what this note covers.>"
 domain: networking          # must match a key in site/src/data/domains.json
-topic: HTTP                 # optional; groups notes inside a domain in the sidebar
 level: beginner             # beginner | intermediate | advanced
 tags: []
-order: 1                    # optional; sorts inside a topic, else by title
+order: 1                    # position inside this topic folder
 status: draft               # published | draft
-# paths:                    # optional; reading orders that cross domains
+# paths:                    # optional; reading orders that cross domains/topics
 #   - name: request-journey
 #     step: 1
 # quiz:                     # optional; powers the "Check yourself" card
@@ -20,7 +19,7 @@ status: draft               # published | draft
 
 Stage: <where this sits on the request journey>
 
-![<diagram name>](diagrams/<file>.png)
+![<diagram name>](../diagrams/<file>.png)
 
 - 5-6 bullets, in my own words
 - what I saw, not just what I read
