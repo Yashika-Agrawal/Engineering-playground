@@ -11,6 +11,11 @@ const notes = defineCollection({
     tags: z.array(z.string()).default([]),
     order: z.number().optional(),
     status: z.enum(['published', 'draft']),
+    kind: z.enum(['concept', 'stack']).optional(),
+    why: z.string().optional(),
+    concept: z.string().optional(),
+    shortTitle: z.string().optional(),
+    nextQuestion: z.string().optional(),
     paths: z
       .array(
         z.object({

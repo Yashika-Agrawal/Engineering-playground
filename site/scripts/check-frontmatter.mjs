@@ -98,6 +98,10 @@ const seenTopicDirs = new Set();
 
 for (const { fullPath, relPath } of markdownFiles) {
   const parts = relPath.split(path.sep);
+  const baseName = path.basename(relPath, '.md');
+  if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(baseName)) {
+    structureWarnings.push(`${relPath}: note filename should be lowercase-kebab-case`);
+  }
   if (parts.length !== 3) {
     structureWarnings.push(`${relPath}: note is outside <domain>/<topic>/<note>.md`);
   } else {

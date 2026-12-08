@@ -24,14 +24,22 @@ export interface TopicMeta {
 export interface PathStepItem {
   step: number;
   title: string;
+  shortTitle?: string;
   slug?: string;
+  readTimeMinutes?: number;
   comingSoon: boolean;
+}
+
+export interface PathChapter {
+  title: string;
+  steps: number[];
 }
 
 export interface PathInfo {
   name: string;
   title: string;
   description: string;
+  chapters?: PathChapter[];
   steps: PathStepItem[];
   publishedCount: number;
   totalCount: number;
@@ -58,6 +66,7 @@ const rawPaths = pathsData as Array<{
   name: string;
   title: string;
   description: string;
+  chapters?: PathChapter[];
   planned?: Array<{ step: number; title: string }>;
 }>;
 
@@ -77,7 +86,7 @@ export function extractNoteParts(body: string): {
   hasDiagram: boolean;
 } {
   let text = body.trim();
-  const hasDiagram = /!\[[^\]]*\]\([^)]+\)/.test(text);
+  const hasDiagram = /!\[[^\]]*\]\([^)]+\)|```mermaid\b/i.test(text);
   text = text.replace(/^#\s+[^\n]+\n+/, '');
 
   let inShort: string | null = null;
@@ -126,6 +135,29 @@ function formatFallbackTitle(slug: string): string {
     .join(' ');
 }
 
+export function displayTitle(note: EnrichedNote): string {
+  return note.entry.data.shortTitle ?? note.entry.data.title;
+}
+
+export function resolveConceptNote(note: EnrichedNote, allNotes: EnrichedNote[]): EnrichedNote | null {
+  const conceptRef = note.entry.data.concept;
+  if (!conceptRef) return null;
+  const cleanRef = conceptRef.replace(/\.md$/i, '').replace(/^\.\//, '');
+  const parts = note.slug.split('/');
+  const parentDir = parts.slice(0, -1).join('/');
+  const resolved = parentDir ? `${parentDir}/${cleanRef}` : cleanRef;
+  return (
+    allNotes.find((n) => n.slug === cleanRef || n.slug === resolved || `${n.slug}.md` === conceptRef) ??
+    null
+  );
+}
+
+export function getStackNotesForConcept(conceptNote: EnrichedNote, allNotes: EnrichedNote[]): EnrichedNote[] {
+  return allNotes.filter(
+    (n) => n.entry.data.kind === 'stack' && resolveConceptNote(n, allNotes)?.slug === conceptNote.slug
+  );
+}
+
 export async function getPublishedNotes(): Promise<EnrichedNote[]> {
   const entries = await getCollection('notes', ({ data }) => data.status === 'published');
   return entries.map((entry) => {
@@ -138,7 +170,7 @@ export async function getPublishedNotes(): Promise<EnrichedNote[]> {
       url: noteUrl(entry.id),
       readTimeMinutes: computeReadTime(rawBody),
       hasDiagram,
-      inShort,
+      inShort: entry.data.why ?? inShort,
     };
   });
 }
@@ -245,6 +277,7 @@ export function getPathsWithSteps(notes: EnrichedNote[]): PathInfo[] {
       name: p.name,
       title: p.title,
       description: p.description,
+      chapters: p.chapters,
       steps,
       publishedCount,
       totalCount: steps.length,

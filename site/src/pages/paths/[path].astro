@@ -18,7 +18,7 @@ export async function getStaticPaths() {
 
   return paths.map((pathInfo) => ({
     params: { path: pathInfo.name },
-    props: { pathInfo, sidebarDomains, paths },
+    props: { pathInfo, sidebarDomains, paths, allNotes },
   }));
 }
 
@@ -26,10 +26,17 @@ interface Props {
   pathInfo: PathInfo;
   sidebarDomains: SidebarDomainGroup[];
   paths: PathInfo[];
+  allNotes: Awaited<ReturnType<typeof getPublishedNotes>>;
 }
 
-const { pathInfo, sidebarDomains, paths } = Astro.props;
+const { pathInfo, sidebarDomains, paths, allNotes } = Astro.props;
+const noteBySlug = new Map(allNotes.map((n) => [n.slug, n]));
+const stepByNum = new Map(pathInfo.steps.map((s) => [s.step, s]));
 const firstPublished = pathInfo.steps.find((s) => !s.comingSoon && s.slug);
+const chapters =
+  pathInfo.chapters && pathInfo.chapters.length > 0
+    ? pathInfo.chapters
+    : [{ title: pathInfo.title, steps: pathInfo.steps.map((s) => s.step) }];
 ---
 
 <BaseLayout
@@ -57,37 +64,79 @@ const firstPublished = pathInfo.steps.find((s) => !s.comingSoon && s.slug);
         </div>
 
         {firstPublished && firstPublished.slug && (
-          <a href={noteUrl(firstPublished.slug)} class="start-here-btn">
-            <span>Start path</span>
+          <a href={noteUrl(firstPublished.slug)} class="start-here-btn" id="start-here-btn">
+            <span>Start here</span>
             <span aria-hidden="true">→</span>
           </a>
         )}
 
-        <div class="card-stack">
-          {pathInfo.steps.map((step) =>
-            step.slug && !step.comingSoon ? (
-              <a href={noteUrl(step.slug)} class="lesson-card">
-                <span class="lesson-num">{step.step}</span>
-                <div class="lesson-card-body">
-                  <div class="lesson-card-title">
-                    <span>{step.title}</span>
-                  </div>
-                </div>
-              </a>
-            ) : (
-              <div class="lesson-card lesson-card--disabled">
-                <span class="lesson-num">{step.step}</span>
-                <div class="lesson-card-body">
-                  <div class="lesson-card-title">
-                    <span>{step.title}</span>
-                    <span class="coming-soon-pill">Coming soon</span>
-                  </div>
-                </div>
+        <div class="path-chapters">
+          {chapters.map((ch) => (
+            <section class="path-chapter">
+              <h2 class="path-chapter-heading">{ch.title}</h2>
+              <div class="card-stack">
+                {ch.steps.map((stepNum) => {
+                  const step = stepByNum.get(stepNum);
+                  if (!step) return null;
+                  const noteObj = step.slug ? noteBySlug.get(step.slug) : undefined;
+                  return step.slug && !step.comingSoon ? (
+                    <a href={noteUrl(step.slug)} class="lesson-card" data-path-step-slug={step.slug}>
+                      <span class="lesson-num">{step.step}</span>
+                      <div class="lesson-card-body">
+                        <div class="lesson-card-title">
+                          <span>{step.title}</span>
+                          {noteObj && (
+                            <span class="lesson-read-time">{noteObj.readTimeMinutes} min</span>
+                          )}
+                        </div>
+                      </div>
+                    </a>
+                  ) : (
+                    <div class="lesson-card lesson-card--disabled">
+                      <span class="lesson-num">{step.step}</span>
+                      <div class="lesson-card-body">
+                        <div class="lesson-card-title">
+                          <span>{step.title}</span>
+                          <span class="coming-soon-pill">Coming soon</span>
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
               </div>
-            )
-          )}
+            </section>
+          ))}
         </div>
       </div>
+
+      <script is:inline>
+        (function () {
+          var readSlugs = [];
+          try {
+            var parsed = JSON.parse(localStorage.getItem('ep-progress') || '{}');
+            if (Array.isArray(parsed.read)) readSlugs = parsed.read;
+          } catch (e) {
+            readSlugs = [];
+          }
+          var readSet = {};
+          for (var i = 0; i < readSlugs.length; i++) readSet[readSlugs[i]] = true;
+
+          var firstUnreadHref = null;
+          document.querySelectorAll('[data-path-step-slug]').forEach(function (card) {
+            var slug = card.getAttribute('data-path-step-slug');
+            if (slug && readSet[slug]) {
+              card.setAttribute('data-read', 'true');
+            } else if (!firstUnreadHref) {
+              firstUnreadHref = card.getAttribute('href');
+            }
+          });
+
+          var startBtn = document.getElementById('start-here-btn');
+          if (startBtn && firstUnreadHref) {
+            startBtn.setAttribute('href', firstUnreadHref);
+          }
+        })();
+      </script>
     </main>
   </div>
 </BaseLayout>

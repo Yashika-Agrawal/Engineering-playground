@@ -1166,3 +1166,190 @@ button {
     grid-template-columns: 1fr;
   }
 }
+
+/* Kind badges, relation cards, next-question card, Mermaid, sidebar chapters, details folds */
+.kind-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  border: 1px solid var(--border, rgba(128, 128, 128, 0.25));
+  background: var(--bg-elevated, rgba(128, 128, 128, 0.1));
+  color: var(--text-primary, inherit);
+}
+
+.relation-card,
+.next-question-card {
+  display: block;
+  margin-top: 1.5rem;
+  padding: 1rem 1.25rem;
+  border-radius: 10px;
+  border: 1px solid var(--border, rgba(128, 128, 128, 0.25));
+  background: var(--bg-elevated, rgba(128, 128, 128, 0.06));
+  text-decoration: none;
+  color: inherit;
+}
+
+.relation-card-label,
+.next-question-label {
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-secondary, #888);
+  margin-bottom: 0.35rem;
+}
+
+.relation-card-title {
+  font-weight: 600;
+  font-size: 1rem;
+  margin-bottom: 0.25rem;
+}
+
+.relation-card-summary,
+.next-question-text {
+  font-size: 0.92rem;
+  color: var(--text-secondary, #888);
+  margin: 0;
+}
+
+.next-question-link {
+  margin-top: 0.5rem;
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--accent, #3b82f6);
+}
+
+.stack-list {
+  list-style: none;
+  padding: 0;
+  margin: 0.5rem 0 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.stack-list-link {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0.4rem 0.6rem;
+  border-radius: 6px;
+  text-decoration: none;
+  color: inherit;
+  border: 1px solid var(--border, rgba(128, 128, 128, 0.2));
+}
+
+.stack-list-domain {
+  font-size: 0.75rem;
+  color: var(--text-secondary, #888);
+}
+
+.mermaid-diagram {
+  margin: 1.25rem 0;
+  padding: 1rem;
+  border-radius: 10px;
+  border: 1px solid var(--border, rgba(128, 128, 128, 0.25));
+  background: var(--bg-elevated, rgba(128, 128, 128, 0.04));
+  overflow-x: auto;
+  cursor: zoom-in;
+  text-align: center;
+}
+
+.mermaid-diagram:focus-visible {
+  outline: 2px solid var(--accent, #3b82f6);
+  outline-offset: 2px;
+}
+
+.sidebar-chapters {
+  margin-top: 0.5rem;
+  padding-left: 0.25rem;
+}
+
+.sidebar-chapter {
+  margin-bottom: 0.75rem;
+}
+
+.sidebar-chapter-title {
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-secondary, #888);
+  margin-bottom: 0.25rem;
+}
+
+.sidebar-chapter-steps {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.sidebar-step-planned {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.25rem 0.4rem;
+  font-size: 0.82rem;
+  color: var(--text-secondary, #888);
+  opacity: 0.85;
+}
+
+.sidebar-coming-soon {
+  margin-left: auto;
+  font-size: 0.68rem;
+  padding: 1px 6px;
+  border-radius: 999px;
+  border: 1px solid var(--border, rgba(128, 128, 128, 0.25));
+}
+
+[data-step-slug][data-read="true"] .sidebar-step-check::before {
+  content: "✓";
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--accent, #22c55e);
+  margin-right: 0.2rem;
+}
+
+.path-chapter {
+  margin-top: 1.75rem;
+}
+
+.path-chapter-heading {
+  font-size: 1.1rem;
+  font-weight: 600;
+  margin-bottom: 0.75rem;
+}
+
+.lesson-read-time {
+  margin-left: auto;
+  font-size: 0.78rem;
+  color: var(--text-secondary, #888);
+}
+
+.prose details {
+  margin: 1rem 0;
+  border: 1px solid var(--border, rgba(128, 128, 128, 0.25));
+  border-radius: 8px;
+  padding: 0.65rem 0.9rem;
+  background: var(--bg-elevated, rgba(128, 128, 128, 0.04));
+}
+
+.prose summary {
+  cursor: pointer;
+  font-weight: 600;
+  list-style: none;
+}
+
+.prose summary:focus-visible {
+  outline: 2px solid var(--accent, #3b82f6);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+.prose details[open] summary {
+  margin-bottom: 0.6rem;
+}

@@ -4,10 +4,14 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
 import Sidebar from '../../components/Sidebar.astro';
 import RightRail from '../../components/RightRail.astro';
 import {
+  displayTitle,
   getNoteStudyContext,
   getPathsWithSteps,
   getPublishedNotes,
   getSidebarDomains,
+  getStackNotesForConcept,
+  noteUrl,
+  resolveConceptNote,
   withBase,
   type EnrichedNote,
 } from '../../lib/notes';
@@ -42,6 +46,11 @@ const {
 
 const levelLabel =
   note.entry.data.level.charAt(0).toUpperCase() + note.entry.data.level.slice(1);
+const kind = note.entry.data.kind;
+const kindLabel = kind === 'concept' ? 'Concept' : kind === 'stack' ? 'Stack' : null;
+const conceptNote = kind === 'stack' ? resolveConceptNote(note, allNotes) : null;
+const stackNotes = kind === 'concept' ? getStackNotesForConcept(note, allNotes) : [];
+const nextQuestion = note.entry.data.nextQuestion;
 const quiz = note.entry.data.quiz;
 const letters = ['A', 'B', 'C', 'D', 'E', 'F'];
 ---
@@ -79,6 +88,9 @@ const letters = ['A', 'B', 'C', 'D', 'E', 'F'];
         </nav>
 
         <div class="badge-row">
+          {kindLabel && (
+            <span class={`kind-badge kind-badge--${kind}`}>{kindLabel}</span>
+          )}
           {topicGroup && (
             <a href={topicGroup.url} class="lesson-pill">
               Lesson {lessonNumber} of {lessonTotal} in {topicGroup.title}
@@ -116,6 +128,38 @@ const letters = ['A', 'B', 'C', 'D', 'E', 'F'];
         <div class="prose">
           <Content />
         </div>
+
+        {conceptNote && (
+          <a href={conceptNote.url} class="relation-card" aria-label="The idea behind this">
+            <div class="relation-card-label">The idea behind this</div>
+            <div class="relation-card-title">{conceptNote.entry.data.title}</div>
+            <div class="relation-card-summary">{conceptNote.entry.data.summary}</div>
+          </a>
+        )}
+
+        {stackNotes.length > 0 && (
+          <section class="relation-card" aria-label="In your stack">
+            <div class="relation-card-label">In your stack</div>
+            <ul class="stack-list">
+              {stackNotes.map((s) => (
+                <li>
+                  <a href={s.url} class="stack-list-link">
+                    <span>{displayTitle(s)}</span>
+                    <span class="stack-list-domain">{s.entry.data.domain}</span>
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+
+        {nextQuestion && next && (
+          <a href={next.url} class="next-question-card" aria-label="What breaks next">
+            <div class="next-question-label">What breaks next</div>
+            <p class="next-question-text">{nextQuestion}</p>
+            <div class="next-question-link">{next.title} →</div>
+          </a>
+        )}
 
         {quiz && (
           <section class="quiz-card" data-answer={quiz.answer} aria-label="Check yourself">
@@ -275,6 +319,56 @@ const letters = ['A', 'B', 'C', 'D', 'E', 'F'];
             syncReadUi(nowRead, Number(curr.streak || 0));
           });
         }
+      }
+      // Lazy-load Mermaid only when fenced mermaid blocks exist
+      var mermaidPres = document.querySelectorAll('pre[data-language="mermaid"], pre code.language-mermaid');
+      if (mermaidPres.length > 0) {
+        var mermaidSources = [];
+        mermaidPres.forEach(function (el) {
+          var pre = el.tagName === 'PRE' ? el : el.closest('pre');
+          if (!pre || pre.dataset.mermaidProcessed) return;
+          pre.dataset.mermaidProcessed = 'true';
+          var code = pre.textContent || '';
+          var wrapper = document.createElement('div');
+          wrapper.className = 'mermaid-diagram';
+          wrapper.setAttribute('tabindex', '0');
+          wrapper.setAttribute('role', 'button');
+          wrapper.setAttribute('aria-label', 'Zoom diagram');
+          pre.parentNode.replaceChild(wrapper, pre);
+          mermaidSources.push({ wrapper: wrapper, code: code });
+        });
+
+        function renderMermaidDiagrams() {
+          if (!window.mermaid) return;
+          var isDark = document.documentElement.getAttribute('data-theme') !== 'light';
+          window.mermaid.initialize({
+            startOnLoad: false,
+            theme: isDark ? 'dark' : 'default',
+            securityLevel: 'loose',
+          });
+          mermaidSources.forEach(function (item, idx) {
+            var id = 'ep-mermaid-' + idx + '-' + Date.now();
+            window.mermaid.render(id, item.code).then(function (res) {
+              item.wrapper.innerHTML = res.svg;
+            }).catch(function () {
+              item.wrapper.textContent = item.code;
+            });
+          });
+        }
+
+        var script = document.createElement('script');
+        script.src = 'https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js';
+        script.onload = renderMermaidDiagrams;
+        document.head.appendChild(script);
+
+        var observer = new MutationObserver(function (mutations) {
+          mutations.forEach(function (m) {
+            if (m.attributeName === 'data-theme') {
+              renderMermaidDiagrams();
+            }
+          });
+        });
+        observer.observe(document.documentElement, { attributes: true });
       }
     })();
   </script>

@@ -1,6 +1,6 @@
 ---
 import type { PathInfo, SidebarDomainGroup } from '../lib/notes';
-import { withBase } from '../lib/notes';
+import { displayTitle, noteUrl, withBase } from '../lib/notes';
 
 interface Props {
   domains: SidebarDomainGroup[];
@@ -14,6 +14,65 @@ const { domains, paths, currentSlug, currentDomain, currentTopic } = Astro.props
 ---
 
 <aside class="sidebar" id="sidebar" aria-label="Library navigation">
+  {paths.length > 0 && (
+    <div class="sidebar-paths">
+      <p class="sidebar-section-label">Learn by building</p>
+      {paths.map((p) => {
+        const isRailrush = p.name === 'build-railrush';
+        const stepMap = new Map(p.steps.map((s) => [s.step, s]));
+        return (
+          <div class="sidebar-path-group" data-path-name={p.name} data-total-steps={p.totalCount}>
+            <a href={withBase(`/paths/${p.name}/`)} class="sidebar-path-card">
+              <div class="sidebar-path-top">
+                <span class="sidebar-path-title">{p.title}</span>
+                <span class="sidebar-path-count" data-path-count={p.name}>0/{p.totalCount}</span>
+              </div>
+              <div class="sidebar-path-bar" aria-hidden="true">
+                <div class="sidebar-path-fill" data-path-fill={p.name} style="width: 0%;"></div>
+              </div>
+            </a>
+
+            {isRailrush && p.chapters && p.chapters.length > 0 && (
+              <div class="sidebar-chapters">
+                {p.chapters.map((ch) => (
+                  <div class="sidebar-chapter">
+                    <div class="sidebar-chapter-title">{ch.title}</div>
+                    <ol class="sidebar-chapter-steps">
+                      {ch.steps.map((stepNum) => {
+                        const s = stepMap.get(stepNum);
+                        if (!s) return null;
+                        const isActive = s.slug && s.slug === currentSlug;
+                        return s.slug && !s.comingSoon ? (
+                          <li data-step-slug={s.slug}>
+                            <a
+                              href={noteUrl(s.slug)}
+                              class="sidebar-note-link"
+                              aria-current={isActive ? 'page' : undefined}
+                            >
+                              <span class="sidebar-step-check" aria-hidden="true"></span>
+                              <span class="sidebar-note-num">{s.step}.</span>
+                              <span>{s.shortTitle ?? s.title}</span>
+                            </a>
+                          </li>
+                        ) : (
+                          <li class="sidebar-step-planned">
+                            <span class="sidebar-note-num">{s.step}.</span>
+                            <span>{s.title}</span>
+                            <span class="sidebar-coming-soon">Coming soon</span>
+                          </li>
+                        );
+                      })}
+                    </ol>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        );
+      })}
+    </div>
+  )}
+
   <nav aria-label="Library">
     <p class="sidebar-section-label">Library</p>
 
@@ -67,7 +126,7 @@ const { domains, paths, currentSlug, currentDomain, currentTopic } = Astro.props
                             aria-current={isActive ? 'page' : undefined}
                           >
                             <span class="sidebar-note-num">{idx + 1}.</span>
-                            <span>{note.entry.data.title}</span>
+                            <span>{displayTitle(note)}</span>
                           </a>
                         </li>
                       );
@@ -83,26 +142,6 @@ const { domains, paths, currentSlug, currentDomain, currentTopic } = Astro.props
 
     <p class="sidebar-hint">New domains show up here as you add notes.</p>
   </nav>
-
-  {paths.length > 0 && (
-    <div class="sidebar-paths">
-      <p class="sidebar-section-label">Paths</p>
-      {paths.map((p) => {
-        const pct = p.totalCount > 0 ? Math.round((p.publishedCount / p.totalCount) * 100) : 0;
-        return (
-          <a href={withBase(`/paths/${p.name}/`)} class="sidebar-path-card">
-            <div class="sidebar-path-header">
-              <span>{p.title}</span>
-              <span class="sidebar-path-meta">{p.publishedCount} of {p.totalCount}</span>
-            </div>
-            <div class="path-progress-track">
-              <div class="path-progress-fill" style={`width: ${pct}%`}></div>
-            </div>
-          </a>
-        );
-      })}
-    </div>
-  )}
 </aside>
 
 <script is:inline>
@@ -125,6 +164,38 @@ const { domains, paths, currentSlug, currentDomain, currentTopic } = Astro.props
         group.setAttribute('data-open', isOpen ? 'false' : 'true');
         btn.setAttribute('aria-expanded', isOpen ? 'false' : 'true');
       });
+    });
+
+    var readSlugs = [];
+    try {
+      var parsed = JSON.parse(localStorage.getItem('ep-progress') || '{}');
+      if (Array.isArray(parsed.read)) readSlugs = parsed.read;
+    } catch (e) {
+      readSlugs = [];
+    }
+
+    var readSet = {};
+    for (var i = 0; i < readSlugs.length; i++) {
+      readSet[readSlugs[i]] = true;
+    }
+
+    document.querySelectorAll('[data-step-slug]').forEach(function (el) {
+      var slug = el.getAttribute('data-step-slug');
+      if (slug && readSet[slug]) {
+        el.setAttribute('data-read', 'true');
+      }
+    });
+
+    document.querySelectorAll('.sidebar-path-group').forEach(function (group) {
+      var name = group.getAttribute('data-path-name');
+      var total = Number(group.getAttribute('data-total-steps') || 0);
+      var readCount = group.querySelectorAll('[data-step-slug][data-read="true"]').length;
+      var countEl = group.querySelector('[data-path-count="' + name + '"]');
+      var fillEl = group.querySelector('[data-path-fill="' + name + '"]');
+      if (countEl) countEl.textContent = readCount + '/' + total;
+      if (fillEl && total > 0) {
+        fillEl.style.width = Math.round((readCount / total) * 100) + '%';
+      }
     });
   })();
 </script>
