@@ -1,4 +1,6 @@
+import fs from 'node:fs';
 import path from 'node:path';
+import matter from 'gray-matter';
 import {
   createFrontmatterSchema,
   loadDomains,
@@ -14,6 +16,49 @@ const { markdownFiles, topicFiles } = walkRepoFiles();
 const failures = [];
 const draftWarnings = [];
 const structureWarnings = [];
+const contentWarnings = [];
+const allNoteRelPaths = new Set(markdownFiles.map((f) => f.relPath));
+
+function checkContentWarnings(fullPath, relPath, data) {
+  const isPublished = data.status === 'published';
+  if (isPublished && !data.kind) {
+    contentWarnings.push(`${relPath}: published note is missing "kind"`);
+  }
+  if (isPublished && data.kind === 'concept' && !data.why) {
+    contentWarnings.push(`${relPath}: published concept note is missing "why"`);
+  }
+  if (typeof data.shortTitle === 'string' && data.shortTitle.length > 40) {
+    contentWarnings.push(`${relPath}: shortTitle exceeds 40 characters (${data.shortTitle.length})`);
+  }
+  if (data.kind === 'stack') {
+    if (!data.concept) {
+      contentWarnings.push(`${relPath}: stack note is missing "concept"`);
+    } else {
+      const resolvedRel = path.normalize(path.join(path.dirname(relPath), data.concept));
+      const directRel = path.normalize(data.concept);
+      if (!allNoteRelPaths.has(resolvedRel) && !allNoteRelPaths.has(directRel)) {
+        contentWarnings.push(`${relPath}: concept "${data.concept}" points to a missing note`);
+      }
+    }
+  }
+  if (data.kind === 'concept') {
+    const body = matter(fs.readFileSync(fullPath, 'utf-8')).content;
+    const firstH2 = body.search(/^##\s+/m);
+    const intro = firstH2 === -1 ? body : body.slice(0, firstH2);
+    const hasVisual = /!\[[^\]]*\]\([^)]+\)|<img\b|```mermaid\b/i.test(intro);
+    if (!hasVisual) {
+      contentWarnings.push(`${relPath}: concept note has no image or Mermaid block before its first ## heading`);
+    }
+    const fenceMatches = body.matchAll(/^```[^\n]*\n([\s\S]*?)^```/gm);
+    for (const match of fenceMatches) {
+      const lineCount = match[1] === '' ? 0 : match[1].replace(/\n$/, '').split('\n').length;
+      if (lineCount > 10) {
+        contentWarnings.push(`${relPath}: concept note has a code block over 10 lines (${lineCount} lines)`);
+        break;
+      }
+    }
+  }
+}
 
 const topicMap = new Map();
 for (const { fullPath, relPath } of topicFiles) {
@@ -48,6 +93,8 @@ for (const { fullPath, relPath } of markdownFiles) {
     } else {
       failures.push({ relPath, errors: res.errors });
     }
+  } else {
+    checkContentWarnings(fullPath, relPath, res.data);
   }
 }
 
@@ -68,6 +115,10 @@ for (const w of structureWarnings) {
   console.warn(`WARN (structure) ${w}`);
 }
 
+for (const w of contentWarnings) {
+  console.warn(`WARN (content) ${w}`);
+}
+
 if (failures.length > 0) {
   console.error(`\nFrontmatter check failed for ${failures.length} file(s):\n`);
   for (const f of failures) {
@@ -80,5 +131,5 @@ if (failures.length > 0) {
 }
 
 console.log(
-  `Frontmatter check passed (${markdownFiles.length} notes, ${topicFiles.length} topics checked, ${draftWarnings.length} draft warning(s), ${structureWarnings.length} structure warning(s)).`
+  `Frontmatter check passed (${markdownFiles.length} notes, ${topicFiles.length} topics checked, ${draftWarnings.length} draft warning(s), ${structureWarnings.length} structure warning(s), ${contentWarnings.length} content warning(s)).`
 );
