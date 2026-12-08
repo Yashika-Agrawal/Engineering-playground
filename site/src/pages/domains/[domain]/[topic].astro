@@ -74,12 +74,20 @@ const firstNote = topicGroup.notes[0];
           </span>
         </div>
 
-        {firstNote && (
-          <a href={firstNote.url} class="start-here-btn">
-            <span>Start here</span>
-            <span aria-hidden="true">→</span>
+        <div class="topic-actions">
+          {firstNote && (
+            <a href={firstNote.url} class="start-here-btn">
+              <span>Start here</span>
+              <span aria-hidden="true">→</span>
+            </a>
+          )}
+          <a
+            href={withBase(`/domains/${domainGroup.domain.key}/${topicGroup.key}/recap/`)}
+            class="revise-topic-link"
+          >
+            Revise this topic
           </a>
-        )}
+        </div>
 
         <div class="card-stack">
           {topicGroup.notes.map((note, idx) => (

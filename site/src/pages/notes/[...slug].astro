@@ -103,6 +103,17 @@ const letters = ['A', 'B', 'C', 'D', 'E', 'F'];
           )}
         </div>
 
+        <div id="revise-banner" class="revise-banner" hidden role="region" aria-label="Revision reminder">
+          <div class="revise-banner-copy">
+            <span>Time to revise. Try the questions below before reading.</span>
+            <a id="revise-jump-link" href="#recall" class="revise-jump-link">Jump to questions ↓</a>
+          </div>
+          <div class="revise-banner-actions">
+            <button type="button" id="revise-remembered-btn" class="revise-btn revise-btn-primary">I remembered</button>
+            <button type="button" id="revise-forgot-btn" class="revise-btn">I forgot</button>
+          </div>
+        </div>
+
         <h1 class="article-title">{note.entry.data.title}</h1>
         <p class="article-lede">{note.entry.data.summary}</p>
 
@@ -285,38 +296,130 @@ const letters = ['A', 'B', 'C', 'D', 'E', 'F'];
         }
       }
 
+      var INTERVALS = [1, 3, 7, 21];
+
+      function addDays(dateStr, days) {
+        var d = new Date(dateStr + 'T00:00:00Z');
+        d.setUTCDate(d.getUTCDate() + days);
+        return d.toISOString().slice(0, 10);
+      }
+
+      function bumpStreak(curr) {
+        var today = todayKey();
+        if (curr.lastReadDate !== today) {
+          var yesterday = addDays(today, -1);
+          curr.streak = curr.lastReadDate === yesterday ? Number(curr.streak || 0) + 1 : 1;
+          curr.lastReadDate = today;
+        }
+      }
+
       if (slug) {
         var progress = getProgress();
         progress.lastOpened = slug;
         saveProgress(progress);
 
+        var todayInit = todayKey();
+        var yesterdayInit = addDays(todayInit, -1);
+        var aliveInit = progress.lastReadDate === todayInit || progress.lastReadDate === yesterdayInit;
         var readList = Array.isArray(progress.read) ? progress.read : [];
-        syncReadUi(readList.indexOf(slug) !== -1, Number(progress.streak || 0));
+        syncReadUi(readList.indexOf(slug) !== -1, aliveInit ? Number(progress.streak || 0) : 0);
+
+        var reviseBanner = document.getElementById('revise-banner');
+        var jumpLink = document.getElementById('revise-jump-link');
+        var rememberedBtn = document.getElementById('revise-remembered-btn');
+        var forgotBtn = document.getElementById('revise-forgot-btn');
+
+        var recallHeading = null;
+        document.querySelectorAll('.prose h2, .prose h3, .quiz-card').forEach(function (el) {
+          if (recallHeading) return;
+          var txt = (el.textContent || '').toLowerCase();
+          if (
+            txt.indexOf('without looking') !== -1 ||
+            txt.indexOf('check yourself') !== -1 ||
+            txt.indexOf('knowledge check') !== -1 ||
+            el.classList.contains('quiz-card')
+          ) {
+            recallHeading = el;
+          }
+        });
+
+        if (jumpLink) {
+          if (recallHeading) {
+            if (!recallHeading.id) recallHeading.id = 'recall-section';
+            jumpLink.href = '#' + recallHeading.id;
+          } else {
+            jumpLink.hidden = true;
+          }
+        }
+
+        var reviews = progress.reviews && typeof progress.reviews === 'object' ? progress.reviews : {};
+        var rev = reviews[slug];
+        if (reviseBanner && rev && rev.dueDate && rev.dueDate <= todayInit) {
+          reviseBanner.hidden = false;
+        }
+
+        if (rememberedBtn) {
+          rememberedBtn.addEventListener('click', function () {
+            var curr = getProgress();
+            if (!curr.reviews || typeof curr.reviews !== 'object') curr.reviews = {};
+            var curRev = curr.reviews[slug] || { intervalIndex: 0 };
+            var nextIdx = Math.min(Number(curRev.intervalIndex || 0) + 1, INTERVALS.length - 1);
+            curr.reviews[slug] = {
+              intervalIndex: nextIdx,
+              dueDate: addDays(todayKey(), INTERVALS[nextIdx]),
+            };
+            bumpStreak(curr);
+            saveProgress(curr);
+            if (reviseBanner) reviseBanner.hidden = true;
+            syncReadUi(true, Number(curr.streak || 0));
+          });
+        }
+
+        if (forgotBtn) {
+          forgotBtn.addEventListener('click', function () {
+            var curr = getProgress();
+            if (!curr.reviews || typeof curr.reviews !== 'object') curr.reviews = {};
+            curr.reviews[slug] = {
+              intervalIndex: 0,
+              dueDate: addDays(todayKey(), INTERVALS[0]),
+            };
+            bumpStreak(curr);
+            saveProgress(curr);
+            if (reviseBanner) reviseBanner.hidden = true;
+            syncReadUi(true, Number(curr.streak || 0));
+          });
+        }
 
         if (readBtn) {
           readBtn.addEventListener('click', function () {
             var curr = getProgress();
             var list = Array.isArray(curr.read) ? curr.read : [];
+            if (!curr.reviews || typeof curr.reviews !== 'object') curr.reviews = {};
             var idx = list.indexOf(slug);
             var nowRead = false;
 
             if (idx === -1) {
               list.push(slug);
               nowRead = true;
-              var today = todayKey();
-              if (curr.lastReadDate !== today) {
-                var yesterday = new Date(Date.now() - 86400000).toISOString().slice(0, 10);
-                curr.streak = curr.lastReadDate === yesterday ? Number(curr.streak || 0) + 1 : 1;
-                curr.lastReadDate = today;
+              if (!curr.reviews[slug]) {
+                curr.reviews[slug] = {
+                  intervalIndex: 0,
+                  dueDate: addDays(todayKey(), INTERVALS[0]),
+                };
               }
+              bumpStreak(curr);
             } else {
               list.splice(idx, 1);
+              delete curr.reviews[slug];
               nowRead = false;
             }
 
             curr.read = list;
             saveProgress(curr);
-            syncReadUi(nowRead, Number(curr.streak || 0));
+            var t = todayKey();
+            var y = addDays(t, -1);
+            var a = curr.lastReadDate === t || curr.lastReadDate === y;
+            syncReadUi(nowRead, a ? Number(curr.streak || 0) : 0);
           });
         }
       }

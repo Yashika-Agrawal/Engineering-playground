@@ -469,9 +469,8 @@ button {
 
 .sidebar-path-top {
   display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 8px;
+  flex-direction: column;
+  gap: 4px;
   margin-bottom: 8px;
 }
 
@@ -483,12 +482,51 @@ button {
 
 .sidebar-path-count {
   font-size: 12px;
-  color: var(--text-secondary);
-  white-space: nowrap;
+  color: var(--text-muted);
 }
 
 .sidebar-path-coming {
   color: var(--text-muted);
+}
+
+.sidebar-path-compact {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 7px 10px;
+  margin-bottom: 6px;
+  border-radius: var(--radius-sm);
+  color: var(--text-secondary);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.sidebar-path-compact:hover {
+  color: var(--text);
+  background: rgba(0, 0, 0, 0.03);
+}
+
+:root[data-theme='dark'] .sidebar-path-compact:hover {
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.sidebar-path-compact-count {
+  font-size: 12px;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.sidebar-library {
+  margin-top: 24px;
+  padding-top: 24px;
+  border-top: 1px solid var(--border);
+}
+
+.sidebar-chapter-clock {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .sidebar-path-bar {
@@ -1376,4 +1414,169 @@ button {
 
 .prose details[open] summary {
   margin-bottom: 10px;
+}
+
+/* Phase C: Revise today strip, note revision banner, topic recap */
+.revise-strip {
+  margin: 0 0 24px;
+  padding: 16px 18px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--bg-surface);
+}
+
+.revise-strip-title {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text);
+  margin: 0 0 10px;
+}
+
+.revise-strip-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.revise-strip-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 14px;
+}
+
+.revise-strip-link {
+  color: var(--accent);
+  font-weight: 500;
+}
+
+.revise-strip-link:focus-visible,
+.revise-jump-link:focus-visible,
+.revise-btn:focus-visible,
+.revise-topic-link:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.revise-strip-overdue {
+  font-size: 12px;
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+
+.revise-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 20px;
+  padding: 14px 16px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--bg-surface);
+  font-size: 14px;
+}
+
+.revise-banner-copy {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  color: var(--text);
+}
+
+.revise-jump-link {
+  color: var(--accent);
+  font-weight: 600;
+  font-size: 13px;
+}
+
+.revise-banner-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.revise-btn {
+  padding: 8px 14px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.revise-btn-primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+
+.topic-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.revise-topic-link {
+  display: inline-flex;
+  align-items: center;
+  padding: 10px 16px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border);
+  background: var(--bg-surface);
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.recap-list {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  margin-top: 20px;
+}
+
+.recap-group {
+  padding: 16px 18px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--bg-surface);
+}
+
+.recap-group-title {
+  font-size: 16px;
+  font-weight: 600;
+  margin: 0 0 10px;
+}
+
+.recap-group-title a {
+  color: var(--text);
+}
+
+.recap-questions {
+  margin: 0;
+  padding-left: 18px;
+  color: var(--text-secondary);
+  font-size: 14px;
+  line-height: 1.55;
+}
+
+@media (max-width: 768px) {
+  .revise-btn,
+  .revise-topic-link,
+  .revise-strip-link {
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+  }
 }

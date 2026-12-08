@@ -2,6 +2,7 @@
 import BaseLayout from '../layouts/BaseLayout.astro';
 import Sidebar from '../components/Sidebar.astro';
 import {
+  displayTitle,
   getPathsWithSteps,
   getPublishedNotes,
   getSidebarDomains,
@@ -10,6 +11,9 @@ import {
 const allNotes = await getPublishedNotes();
 const sidebarDomains = getSidebarDomains(allNotes);
 const paths = getPathsWithSteps(allNotes);
+const noteIndex = Object.fromEntries(
+  allNotes.map((n) => [n.slug, { title: displayTitle(n), url: n.url }])
+);
 ---
 
 <BaseLayout title="Engineering Playground">
@@ -22,6 +26,13 @@ const paths = getPathsWithSteps(allNotes);
         <p class="article-lede">
           Short, diagram-first engineering notes following one request from the browser to the database and back.
         </p>
+
+        <section id="revise-today-strip" class="revise-strip" hidden aria-labelledby="revise-today-heading">
+          <div class="revise-strip-header">
+            <h2 id="revise-today-heading" class="revise-strip-title">Revise today (0)</h2>
+          </div>
+          <ul id="revise-today-list" class="revise-strip-list"></ul>
+        </section>
 
         <p style="color: var(--text-secondary); margin-bottom: 24px;">
           {allNotes.length} published notes across {sidebarDomains.length} domains. Pick a domain below or a lesson from the sidebar.
@@ -40,4 +51,67 @@ const paths = getPathsWithSteps(allNotes);
       </div>
     </main>
   </div>
+
+  <script is:inline define:vars={{ noteIndex }}>
+    (function () {
+      var strip = document.getElementById('revise-today-strip');
+      var heading = document.getElementById('revise-today-heading');
+      var list = document.getElementById('revise-today-list');
+      if (!strip || !heading || !list) return;
+
+      var progress = {};
+      try {
+        progress = JSON.parse(localStorage.getItem('ep-progress') || '{}');
+      } catch (e) {
+        progress = {};
+      }
+
+      var reviews = progress.reviews && typeof progress.reviews === 'object' ? progress.reviews : {};
+      var todayStr = new Date().toISOString().slice(0, 10);
+      var todayMs = Date.parse(todayStr + 'T00:00:00Z');
+
+      var dueItems = [];
+      Object.keys(reviews).forEach(function (slug) {
+        var r = reviews[slug];
+        var note = noteIndex[slug];
+        if (!r || !r.dueDate || !note) return;
+        if (r.dueDate <= todayStr) {
+          var dueMs = Date.parse(r.dueDate + 'T00:00:00Z');
+          var overdueDays = Math.max(0, Math.round((todayMs - dueMs) / 86400000));
+          dueItems.push({
+            slug: slug,
+            title: note.title,
+            url: note.url,
+            overdueDays: overdueDays,
+          });
+        }
+      });
+
+      if (dueItems.length === 0) return;
+
+      dueItems.sort(function (a, b) {
+        return b.overdueDays - a.overdueDays;
+      });
+
+      heading.textContent = 'Revise today (' + dueItems.length + ')';
+      dueItems.forEach(function (item) {
+        var li = document.createElement('li');
+        li.className = 'revise-strip-item';
+        var a = document.createElement('a');
+        a.href = item.url;
+        a.className = 'revise-strip-link';
+        a.textContent = item.title;
+        var meta = document.createElement('span');
+        meta.className = 'revise-strip-overdue';
+        meta.textContent = item.overdueDays === 0
+          ? 'Due today'
+          : item.overdueDays + (item.overdueDays === 1 ? ' day overdue' : ' days overdue');
+        li.appendChild(a);
+        li.appendChild(meta);
+        list.appendChild(li);
+      });
+
+      strip.hidden = false;
+    })();
+  </script>
 </BaseLayout>

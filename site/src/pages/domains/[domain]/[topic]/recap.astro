@@ -1,0 +1,152 @@
+---
+import fs from 'node:fs';
+import path from 'node:path';
+import matter from 'gray-matter';
+import BaseLayout from '../../../../layouts/BaseLayout.astro';
+import Sidebar from '../../../../components/Sidebar.astro';
+import {
+  getPathsWithSteps,
+  getPublishedNotes,
+  getSidebarDomains,
+  withBase,
+  type SidebarDomainGroup,
+  type SidebarTopicGroup,
+} from '../../../../lib/notes';
+
+export async function getStaticPaths() {
+  const allNotes = await getPublishedNotes();
+  const sidebarDomains = getSidebarDomains(allNotes);
+  const paths = getPathsWithSteps(allNotes);
+
+  const routes = [];
+  for (const domainGroup of sidebarDomains) {
+    for (const topicGroup of domainGroup.topics) {
+      routes.push({
+        params: {
+          domain: domainGroup.domain.key,
+          topic: topicGroup.key,
+        },
+        props: { domainGroup, topicGroup, sidebarDomains, paths },
+      });
+    }
+  }
+  return routes;
+}
+
+interface Props {
+  domainGroup: SidebarDomainGroup;
+  topicGroup: SidebarTopicGroup;
+  sidebarDomains: SidebarDomainGroup[];
+  paths: ReturnType<typeof getPathsWithSteps>;
+}
+
+const { domainGroup, topicGroup, sidebarDomains, paths } = Astro.props;
+
+const REPO_ROOT = path.resolve(process.cwd(), '..');
+const recapMdPath = path.join(REPO_ROOT, domainGroup.domain.key, topicGroup.key, 'recap.md');
+let recapIntro: string | null = null;
+if (fs.existsSync(recapMdPath)) {
+  const rawRecap = fs.readFileSync(recapMdPath, 'utf-8');
+  recapIntro = rawRecap.startsWith('---') ? matter(rawRecap).content.trim() : rawRecap.trim();
+}
+
+function extractRecallItems(body: string): string[] {
+  const lines = body.split('\n');
+  let capturing = false;
+  const captured: string[] = [];
+  for (const line of lines) {
+    const hMatch = line.match(/^#{2,3}\s+(.+)$/);
+    if (hMatch) {
+      const heading = hMatch[1].toLowerCase();
+      if (
+        heading.includes('without looking') ||
+        heading.includes('check yourself') ||
+        heading.includes('knowledge check')
+      ) {
+        capturing = true;
+        continue;
+      } else if (capturing) {
+        break;
+      }
+    }
+    if (capturing && line.trim()) {
+      captured.push(line.trim());
+    }
+  }
+  return captured;
+}
+
+const noteRecaps = topicGroup.notes
+  .map((note) => {
+    const items = extractRecallItems(note.entry.body ?? '');
+    const quizQuestion = note.entry.data.quiz?.question;
+    return {
+      title: note.entry.data.title,
+      url: note.url,
+      items,
+      quizQuestion,
+    };
+  })
+  .filter((n) => n.items.length > 0 || n.quizQuestion);
+---
+
+<BaseLayout
+  title={`Revise ${topicGroup.title} — ${domainGroup.domain.name} — Engineering Playground`}
+  description={`Recall questions for ${topicGroup.title}.`}
+>
+  <div class="page-shell">
+    <Sidebar
+      domains={sidebarDomains}
+      paths={paths}
+      currentDomain={domainGroup.domain.key}
+      currentTopic={topicGroup.key}
+    />
+
+    <main class="article-column">
+      <div class="article-container">
+        <nav class="breadcrumb" aria-label="Breadcrumb">
+          <a href={withBase('/')}>Home</a>
+          <span aria-hidden="true">/</span>
+          <a href={domainGroup.url}>{domainGroup.domain.name}</a>
+          <span aria-hidden="true">/</span>
+          <a href={withBase(`/domains/${domainGroup.domain.key}/${topicGroup.key}/`)}>{topicGroup.title}</a>
+          <span aria-hidden="true">/</span>
+          <span class="breadcrumb-current">Recap</span>
+        </nav>
+
+        <h1 class="article-title">Revise: {topicGroup.title}</h1>
+        <p class="article-lede">
+          Try answering each recall question before opening the note.
+        </p>
+
+        {recapIntro && (
+          <section class="recap-intro prose">
+            <pre class="recap-intro-text">{recapIntro}</pre>
+          </section>
+        )}
+
+        {noteRecaps.length === 0 ? (
+          <p style="color: var(--text-secondary);">
+            No recall questions found in this topic yet.
+          </p>
+        ) : (
+          <div class="recap-list">
+            {noteRecaps.map((group) => (
+              <section class="recap-group">
+                <h2 class="recap-group-title">
+                  <a href={group.url}>{group.title}</a>
+                </h2>
+                <ul class="recap-questions">
+                  {group.quizQuestion && <li>{group.quizQuestion}</li>}
+                  {group.items.map((item) => (
+                    <li>{item.replace(/^[-*]\s+|\d+\.\s+/, '')}</li>
+                  ))}
+                </ul>
+              </section>
+            ))}
+          </div>
+        )}
+      </div>
+    </main>
+  </div>
+</BaseLayout>

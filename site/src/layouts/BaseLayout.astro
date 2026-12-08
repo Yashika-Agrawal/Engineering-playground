@@ -125,7 +125,10 @@ const {
             var raw = localStorage.getItem('ep-progress');
             if (raw) {
               var data = JSON.parse(raw);
-              var count = Number(data.streak || 0);
+              var today = new Date().toISOString().slice(0, 10);
+              var yesterday = new Date(Date.now() - 86400000).toISOString().slice(0, 10);
+              var isAlive = data.lastReadDate === today || data.lastReadDate === yesterday;
+              var count = isAlive ? Number(data.streak || 0) : 0;
               streakEl.textContent = count + ' day streak';
             }
           } catch (e) {}
