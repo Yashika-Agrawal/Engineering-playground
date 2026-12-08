@@ -6,6 +6,7 @@ level: beginner
 tags: [tls, ssl, https, security]
 order: 1
 status: published
+kind: concept
 ---
 
 # SSL vs TLS (Secure Sockets Layer vs Transport Layer Security)

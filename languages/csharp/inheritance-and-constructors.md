@@ -1,11 +1,12 @@
 ---
 title: "Inheritance, Constructors & Generics"
 summary: How inheritance, base constructors, and generics work together in object-oriented code.
-domain: lld
+domain: languages
 level: beginner
 tags: [oop, inheritance, constructors, generics]
 order: 2
 status: published
+kind: stack
 ---
 
 # Inheritance, Constructors & Generics (Quick Revision)

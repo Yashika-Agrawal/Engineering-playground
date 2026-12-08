@@ -17,9 +17,20 @@ const failures = [];
 const draftWarnings = [];
 const structureWarnings = [];
 const contentWarnings = [];
+const overBudgetNotes = [];
 const allNoteRelPaths = new Set(markdownFiles.map((f) => f.relPath));
 
-function checkContentWarnings(fullPath, relPath, data) {
+function countProseWords(body) {
+  let text = body.replace(/^```[\s\S]*?^```/gm, '');
+  text = text.replace(/^##\s+(?:Knowledge Check|Recall(?:\s+Questions)?|Check yourself)[\s\S]*?(?=^##\s+|\Z)/gim, '');
+  const words = text.trim().split(/\s+/).filter(Boolean);
+  return words.length;
+}
+
+function checkContentWarnings(fullPath, relPath) {
+  const parsed = matter(fs.readFileSync(fullPath, 'utf-8'));
+  const data = parsed.data;
+  const body = parsed.content;
   const isPublished = data.status === 'published';
   if (isPublished && !data.kind) {
     contentWarnings.push(`${relPath}: published note is missing "kind"`);
@@ -41,8 +52,15 @@ function checkContentWarnings(fullPath, relPath, data) {
       }
     }
   }
+  if (data.kind === 'concept' || data.kind === 'stack') {
+    const words = countProseWords(body);
+    const budget = data.kind === 'concept' ? 350 : 200;
+    if (words > budget) {
+      contentWarnings.push(`${relPath}: ${data.kind} note is over budget (${words} words > ${budget})`);
+      overBudgetNotes.push({ relPath, words, budget });
+    }
+  }
   if (data.kind === 'concept') {
-    const body = matter(fs.readFileSync(fullPath, 'utf-8')).content;
     const firstH2 = body.search(/^##\s+/m);
     const intro = firstH2 === -1 ? body : body.slice(0, firstH2);
     const hasVisual = /!\[[^\]]*\]\([^)]+\)|<img\b|```mermaid\b/i.test(intro);
@@ -133,3 +151,13 @@ if (failures.length > 0) {
 console.log(
   `Frontmatter check passed (${markdownFiles.length} notes, ${topicFiles.length} topics checked, ${draftWarnings.length} draft warning(s), ${structureWarnings.length} structure warning(s), ${contentWarnings.length} content warning(s)).`
 );
+
+if (overBudgetNotes.length > 0) {
+  overBudgetNotes.sort((a, b) => b.words - a.words);
+  console.log('\nOver-budget notes (largest first):');
+  console.log('| File | Words | Budget |');
+  console.log('| --- | ---: | ---: |');
+  for (const n of overBudgetNotes) {
+    console.log(`| ${n.relPath} | ${n.words} | ${n.budget} |`);
+  }
+}

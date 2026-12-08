@@ -1,11 +1,15 @@
 ---
 title: "Controllers and Routing"
 summary: "How ASP.NET Core maps incoming HTTP requests to controller classes and action methods."
-domain: backend
+domain: languages
 level: beginner
 tags: [aspnet-core, controllers, routing, http]
 order: 1
 status: published
+kind: stack
+paths: 
+  - name: build-railrush
+    step: 2
 ---
 
 # Controllers and Routing
@@ -51,7 +55,7 @@ HTTP Response (200 OK + JSON)
 Before reading the controller code, separate what **C#** provides from what **ASP.NET Core** provides:
 - **Namespaces & `using`:** `namespace` organizes classes into logical addresses; `using` imports types from another namespace (like `import` in JS).
 - **Classes:** `public class StationController` defines a blueprint. By convention, controller names end with `Controller`.
-- **Inheritance (`: ControllerBase`):** A C# OOP feature where a child class reuses methods from a parent class. See [inheritance-and-constructors.md](../../lld/oop/inheritance-and-constructors.md).
+- **Inheritance (`: ControllerBase`):** A C# OOP feature where a child class reuses methods from a parent class. See [inheritance-and-constructors.md](../csharp/inheritance-and-constructors.md).
 - **Attributes (`[...]`):** Square-bracket syntax `[ApiController]` is a **C# language feature** for attaching metadata to classes or methods. C# itself doesn't know what `ApiController` means — it just stores the metadata so ASP.NET Core can read it at startup.
 
 ---

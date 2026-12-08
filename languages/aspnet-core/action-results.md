@@ -1,11 +1,15 @@
 ---
 title: "Action Results & HTTP Responses (IActionResult)"
 summary: "Why ASP.NET Core actions return IActionResult and how helper methods like Ok() and NotFound() build HTTP responses."
-domain: backend
+domain: languages
 level: beginner
 tags: [aspnet-core, controllers, http, iactionresult]
 order: 2
 status: published
+kind: stack
+paths: 
+  - name: build-railrush
+    step: 4
 ---
 
 # Action Results & HTTP Responses (`IActionResult`)

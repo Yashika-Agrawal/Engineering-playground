@@ -1,11 +1,15 @@
 ---
 title: EF Core Migrations
 summary: How EF Core Migrations evolve database tables safely using versioned schema snapshots.
-domain: database
+domain: languages
 level: beginner
 tags: [csharp, ef-core, migrations, database]
 order: 2
 status: published
+kind: stack
+paths: 
+  - name: build-railrush
+    step: 11
 ---
 
 # EF Core Migrations (Quick Revision)

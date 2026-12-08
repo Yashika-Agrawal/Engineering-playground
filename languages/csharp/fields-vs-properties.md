@@ -1,11 +1,12 @@
 ---
 title: Fields vs. Properties
 summary: The difference between private fields and public properties with getters and setters in OOP.
-domain: lld
+domain: languages
 level: beginner
 tags: [oop, csharp, encapsulation]
 order: 1
 status: published
+kind: stack
 ---
 
 # Fields vs. Properties (Quick Revision)

@@ -4,8 +4,12 @@ summary: "Why controllers use AppDbContext instead of Program.cs, and what happe
 domain: backend
 level: beginner
 tags: [aspnet-core, ef-core, dbcontext, dependency-injection]
-order: 3
+order: 1
 status: published
+kind: concept
+paths: 
+  - name: build-railrush
+    step: 5
 ---
 
 # Connecting a Controller to the Database

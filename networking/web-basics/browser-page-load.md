@@ -13,6 +13,7 @@ quiz:
   question: Which header tells the browser to treat a response as HTML?
   options: [Content-Length, Content-Type, Accept, Host]
   answer: 1
+kind: concept
 ---
 
 # Browser page load: one request leads to many

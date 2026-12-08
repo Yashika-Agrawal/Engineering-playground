@@ -1,11 +1,15 @@
 ---
 title: "Query Parameters & Filtering with EF Core"
 summary: "How ASP.NET Core reads optional query parameters with [FromQuery] and translates EF Core .Where() into SQL WHERE clauses."
-domain: backend
+domain: languages
 level: beginner
 tags: [aspnet-core, ef-core, linq, query-parameters]
-order: 4
+order: 3
 status: published
+kind: stack
+paths: 
+  - name: build-railrush
+    step: 13
 ---
 
 # Query Parameters & Filtering with EF Core

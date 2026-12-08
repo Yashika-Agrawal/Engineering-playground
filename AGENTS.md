@@ -27,3 +27,10 @@ These apply to any agent that writes note text. The ten-step teaching sequence i
 - A planned note needs a row in `Backlog.md` and a planned step in `site/src/data/paths.json`.
 - A published note needs `why` and `kind`. A concept note needs a diagram before its first `##` heading.
 - Run `npm run check` and `npm run build` inside `site/` before every commit.
+
+## Keep it short
+This is a place to understand, not documentation.
+- Concept note: about 300 words of prose, hard cap 350, not counting the diagram, recall questions or code. Stack note: about 150 words, hard cap 200, plus one snippet of 10 lines or fewer.
+- Say why first. Show one example. Do not list every option, method, flag or setting; link the official docs for the rest.
+- If a note outgrows its cap, split it or cut it. Do not add sections.
+- Plain words. Define a term the first time it appears. If a non-programmer could not follow the first paragraph, rewrite it.

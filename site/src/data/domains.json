@@ -18,8 +18,8 @@
     "order": 3
   },
   "languages": {
-    "name": "Languages",
-    "description": "Programming language specifics and runtimes such as C#.",
+    "name": "Languages and frameworks",
+    "description": "C#, ASP.NET Core and EF Core: syntax, commands and gotchas, each linked to the concept behind it.",
     "icon": "code",
     "order": 4
   },

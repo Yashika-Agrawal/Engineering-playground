@@ -1,11 +1,15 @@
 ---
 title: Entity Framework Core Basics
 summary: Problem-first guide to how EF Core maps C# models to Postgres tables and queries.
-domain: database
+domain: languages
 level: beginner
 tags: [csharp, ef-core, orm, postgres]
 order: 1
 status: published
+kind: stack
+paths: 
+  - name: build-railrush
+    step: 9
 ---
 
 # Entity Framework Core (EF Core) — Problem-First Guide

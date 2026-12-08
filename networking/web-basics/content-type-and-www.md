@@ -9,6 +9,7 @@ status: published
 paths:
   - name: request-journey
     step: 1
+kind: concept
 ---
 
 # Content-Type and how the browser reads a response

@@ -23,5 +23,66 @@
     "title": "AI-200 Prep",
     "description": "Azure AI-200 exam path across AI fundamentals, container images, and secrets management.",
     "planned": []
+  },
+  {
+    "name": "build-railrush",
+    "title": "Build RailRush",
+    "description": "Build a train booking app one real problem at a time.",
+    "chapters": [
+      {
+        "title": "Make something answer a request",
+        "steps": [1, 2]
+      },
+      {
+        "title": "Answer with more than success",
+        "steps": [3, 4]
+      },
+      {
+        "title": "Return real data",
+        "steps": [5]
+      },
+      {
+        "title": "Stop creating things inside things",
+        "steps": [6, 7]
+      },
+      {
+        "title": "Teach the database your model",
+        "steps": [8, 9, 10, 11]
+      },
+      {
+        "title": "Let users narrow results",
+        "steps": [12, 13]
+      }
+    ],
+    "planned": [
+      {
+        "step": 1,
+        "title": "Routing: how a request finds its handler"
+      },
+      {
+        "step": 3,
+        "title": "Responses and status codes"
+      },
+      {
+        "step": 6,
+        "title": "Dependency injection"
+      },
+      {
+        "step": 7,
+        "title": "ASP.NET Core: registering services and lifetimes"
+      },
+      {
+        "step": 8,
+        "title": "ORM: why map objects to tables"
+      },
+      {
+        "step": 10,
+        "title": "Migrations"
+      },
+      {
+        "step": 12,
+        "title": "Filtering: does the app or the database narrow the data?"
+      }
+    ]
   }
 ]

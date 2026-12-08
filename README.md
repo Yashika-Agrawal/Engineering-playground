@@ -21,8 +21,9 @@ it for quick revision.
 | Domain | What it covers | Status |
 |---|---|---|
 | [networking](networking/README.md) | HTTP, browser, DNS, TCP/TLS | in progress |
-| backend | servers, middleware, auth, caching, jobs | planned |
-| database | SQL, indexes, query plans, transactions | planned |
+| backend | servers, middleware, auth, caching, jobs | in progress |
+| database | SQL, indexes, query plans, transactions | in progress |
+| languages | C#, ASP.NET Core and EF Core: syntax, commands and gotchas, each linked to the concept behind it. | in progress |
 | lld | OOP, SOLID, design patterns | planned |
 | hld | system design | planned |
 | distributed-systems | queues, Kafka, idempotency | planned |
