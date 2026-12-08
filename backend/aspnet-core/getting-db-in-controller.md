@@ -57,3 +57,38 @@ public IActionResult GetItems()
 1. **Repeated secrets:** Every new controller (`OrdersController`, `UsersController`) would copy-paste the same connection string.
 2. **Environment mismatch:** Local dev uses `127.0.0.1`, Docker uses `postgres` — you'd have to handle that manually in every controller.
 3. **Manual cleanup (`using`):** You have to remember `using var db = ...` everywhere so database connections close properly.
+
+---
+
+## 4. Approach 2: Dependency Injection (The ASP.NET Core Way)
+Instead of the controller **creating** `AppDbContext`, it **asks** ASP.NET Core to hand it one via its constructor:
+
+```csharp
+[ApiController]
+[Route("api/[controller]")]
+public class ItemsController : ControllerBase
+{
+    private readonly AppDbContext _db;
+
+    // Constructor: ASP.NET Core automatically passes AppDbContext here
+    public ItemsController(AppDbContext db)
+    {
+        _db = db;
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> GetItems()
+    {
+        var items = await _db.Items.ToListAsync();
+        return Ok(items);
+    }
+}
+```
+
+### What Each Piece Means
+- **`private readonly AppDbContext _db;`:** `private` keeps `_db` hidden inside this controller; `readonly` ensures it can only be set in the constructor.
+- **Constructor (`public ItemsController(AppDbContext db)`):** Runs once per HTTP request when ASP.NET Core creates the controller, receives `db` from the DI container (registered in `Program.cs`), and stores it in `_db`. ASP.NET Core automatically closes `db` when the request finishes.
+- **`await _db.Items.ToListAsync()`:**
+  - `_db.Items` is just a **query plan** (it hasn't talked to Postgres yet).
+  - **`ToListAsync()`** is what actually executes `SELECT * FROM "Items"` and returns a list. *(Use `FirstOrDefaultAsync()` when you only want 1 row.)*
+  - **`async` / `await`** (just like JS `async`/`await` Promises) frees up the server thread while waiting for Postgres to reply.
