@@ -18,53 +18,88 @@ const { domains, paths, currentSlug, currentDomain, currentTopic } = Astro.props
     <div class="sidebar-paths">
       <p class="sidebar-section-label">Learn by building</p>
       {paths.map((p) => {
-        const isRailrush = p.name === 'build-railrush';
         const stepMap = new Map(p.steps.map((s) => [s.step, s]));
+        const plannedCount = p.totalCount - p.publishedCount;
         return (
-          <div class="sidebar-path-group" data-path-name={p.name} data-total-steps={p.totalCount}>
+          <div class="sidebar-path-group" data-path-name={p.name} data-published-steps={p.publishedCount}>
             <a href={withBase(`/paths/${p.name}/`)} class="sidebar-path-card">
               <div class="sidebar-path-top">
                 <span class="sidebar-path-title">{p.title}</span>
-                <span class="sidebar-path-count" data-path-count={p.name}>0/{p.totalCount}</span>
+                <span class="sidebar-path-count">
+                  <span data-path-count={p.name}>0 of {p.publishedCount} read</span>
+                  {plannedCount > 0 && (
+                    <span class="sidebar-path-coming"> + {plannedCount} coming</span>
+                  )}
+                </span>
               </div>
               <div class="sidebar-path-bar" aria-hidden="true">
                 <div class="sidebar-path-fill" data-path-fill={p.name} style="width: 0%;"></div>
               </div>
             </a>
 
-            {isRailrush && p.chapters && p.chapters.length > 0 && (
+            {p.chapters && p.chapters.length > 0 && (
               <div class="sidebar-chapters">
-                {p.chapters.map((ch) => (
-                  <div class="sidebar-chapter">
-                    <div class="sidebar-chapter-title">{ch.title}</div>
-                    <ol class="sidebar-chapter-steps">
-                      {ch.steps.map((stepNum) => {
-                        const s = stepMap.get(stepNum);
-                        if (!s) return null;
-                        const isActive = s.slug && s.slug === currentSlug;
-                        return s.slug && !s.comingSoon ? (
-                          <li data-step-slug={s.slug}>
-                            <a
-                              href={noteUrl(s.slug)}
-                              class="sidebar-note-link"
-                              aria-current={isActive ? 'page' : undefined}
-                            >
-                              <span class="sidebar-step-check" aria-hidden="true"></span>
-                              <span class="sidebar-note-num">{s.step}.</span>
-                              <span>{s.shortTitle ?? s.title}</span>
-                            </a>
-                          </li>
-                        ) : (
-                          <li class="sidebar-step-planned">
-                            <span class="sidebar-note-num">{s.step}.</span>
-                            <span>{s.title}</span>
-                            <span class="sidebar-coming-soon">Coming soon</span>
-                          </li>
-                        );
-                      })}
-                    </ol>
-                  </div>
-                ))}
+                {p.chapters.map((ch) => {
+                  const chSteps = ch.steps.map((num) => stepMap.get(num)).filter(Boolean);
+                  const chPublished = chSteps.filter((s) => s && s.slug && !s.comingSoon).length;
+                  const hasCurrent = Boolean(currentSlug && chSteps.some((s) => s && s.slug === currentSlug));
+                  return (
+                    <div
+                      class="topic-group sidebar-chapter-group"
+                      data-open={hasCurrent ? 'true' : 'false'}
+                      data-has-current={hasCurrent ? 'true' : 'false'}
+                      data-chapter-published={chPublished}
+                    >
+                      <button
+                        type="button"
+                        class="topic-trigger"
+                        aria-expanded={hasCurrent ? 'true' : 'false'}
+                      >
+                        <span class="topic-trigger-left">
+                          <svg class="topic-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="m9 18 6-6-6-6" />
+                          </svg>
+                          <span>{ch.title}</span>
+                        </span>
+                        <span class="topic-count" data-chapter-count>0/{chPublished}</span>
+                      </button>
+
+                      <ol class="topic-notes-list">
+                        {chSteps.map((s) => {
+                          if (!s) return null;
+                          const isActive = s.slug && s.slug === currentSlug;
+                          return s.slug && !s.comingSoon ? (
+                            <li data-step-slug={s.slug}>
+                              <a
+                                href={noteUrl(s.slug)}
+                                class="sidebar-note-link sidebar-step-row"
+                                aria-current={isActive ? 'page' : undefined}
+                              >
+                                <span class="sidebar-note-num sidebar-step-num">{s.step}.</span>
+                                <span class="sidebar-step-title">{s.shortTitle ?? s.title}</span>
+                                <span class="sidebar-step-status" aria-hidden="true"></span>
+                              </a>
+                            </li>
+                          ) : (
+                            <li>
+                              <div class="sidebar-note-link sidebar-step-row is-planned">
+                                <span class="sidebar-note-num sidebar-step-num">{s.step}.</span>
+                                <span class="sidebar-step-title">{s.shortTitle ?? s.title}</span>
+                                <span class="sidebar-step-status" aria-label="Coming soon">
+                                  <svg class="sidebar-step-clock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <circle cx="12" cy="12" r="10" />
+                                    <polyline points="12 6 12 12 16 14" />
+                                  </svg>
+                                  <span class="sr-only">Coming soon</span>
+                                </span>
+                              </div>
+                            </li>
+                          );
+                        })}
+                      </ol>
+                    </div>
+                  );
+                })}
               </div>
             )}
           </div>
@@ -188,14 +223,32 @@ const { domains, paths, currentSlug, currentDomain, currentTopic } = Astro.props
 
     document.querySelectorAll('.sidebar-path-group').forEach(function (group) {
       var name = group.getAttribute('data-path-name');
-      var total = Number(group.getAttribute('data-total-steps') || 0);
+      var total = Number(group.getAttribute('data-published-steps') || 0);
       var readCount = group.querySelectorAll('[data-step-slug][data-read="true"]').length;
       var countEl = group.querySelector('[data-path-count="' + name + '"]');
       var fillEl = group.querySelector('[data-path-fill="' + name + '"]');
-      if (countEl) countEl.textContent = readCount + '/' + total;
+      if (countEl) countEl.textContent = readCount + ' of ' + total + ' read';
       if (fillEl && total > 0) {
         fillEl.style.width = Math.round((readCount / total) * 100) + '%';
       }
+
+      var chapters = group.querySelectorAll('.sidebar-chapter-group');
+      var hasCurrentChapter = group.querySelector('.sidebar-chapter-group[data-has-current="true"]') !== null;
+      var openedFirstUnread = false;
+
+      chapters.forEach(function (ch) {
+        var chTotal = Number(ch.getAttribute('data-chapter-published') || 0);
+        var chRead = ch.querySelectorAll('[data-step-slug][data-read="true"]').length;
+        var chCountEl = ch.querySelector('[data-chapter-count]');
+        if (chCountEl) chCountEl.textContent = chRead + '/' + chTotal;
+
+        if (!hasCurrentChapter && !openedFirstUnread && chRead < chTotal) {
+          ch.setAttribute('data-open', 'true');
+          var trigger = ch.querySelector('.topic-trigger');
+          if (trigger) trigger.setAttribute('aria-expanded', 'true');
+          openedFirstUnread = true;
+        }
+      });
     });
   })();
 </script>
