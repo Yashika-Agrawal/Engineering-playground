@@ -18,13 +18,15 @@ status: published
 ---
 
 ## The Problem (With Real Rows)
-Suppose you have **one** table called `Study`:
+Suppose you have a **junction table** called `Study` that connects **Students** (`s_id`: `S1`, `S2`) to **Courses** (`c_id`: `C1`, `C2`):
 
-| s_id | c_id | since |
+| s_id (Student) | c_id (Course) | since |
 | :--- | :--- | :--- |
 | `S1` | `C1` | 2020 |
 | `S2` | `C1` | 2021 |
 | `S1` | `C2` | 2022 |
+
+**When to use a Self Join:** Whenever you need to compare **two different rows inside the same table** — most commonly in **junction tables** (like `Study(s_id, c_id)` or `TrainStops(train_id, station_id)`) or **hierarchy tables** (like `Employees(emp_id, manager_id)`).
 
 **Question:** Find the `s_id` of students enrolled in **at least two different courses**.
 
