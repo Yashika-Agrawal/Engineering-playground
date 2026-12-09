@@ -57,6 +57,12 @@ var pairs = (
 
 ---
 
+## `.Where().ToList()` vs. `.FirstOrDefault()`
+- **`.Where(...).ToList()`** → Returns a **list** of all matching rows (even if only 1 matches). You can't read `.Id` directly from a list.
+- **`.FirstOrDefault(...)`** → Returns **1 single object** (the first match), or **`null`** if nothing matched. Always check `if (item == null) return NotFound();` before using it.
+
+---
+
 ## When to Use Which?
 - **Method Syntax (`.Where()`, `.FirstOrDefault()`, `.ToList()`):** Single-table filters or fetching 1 row.
 - **Query Syntax (`from ... join ...`):** Multi-table joins or self-joins (reads just like SQL).
