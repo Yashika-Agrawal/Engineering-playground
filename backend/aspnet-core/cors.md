@@ -42,6 +42,11 @@ In `Program.cs`:
    app.UseCors("AllowFrontend");
    ```
 
+### What Each Part Means
+- **Named Policy (`"AllowFrontend"`):** Lets an app define multiple CORS rules (e.g., one for your frontend, another for public read-only APIs) and choose which one to apply in `UseCors(...)`.
+- **`AllowAnyMethod()`:** Allows `GET`, `POST`, `PUT`, `DELETE`, etc. (not just basic `GET`).
+- **`AllowAnyHeader()`:** Allows the frontend to send headers like `Content-Type: application/json` or `Authorization`.
+
 ---
 
 ## 3. Trade-off: CORS vs. Same-Origin Proxy
