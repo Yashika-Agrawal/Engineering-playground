@@ -37,10 +37,11 @@ In `Program.cs`:
                  .AllowAnyMethod());
    });
    ```
-2. **Enable it** (after `builder.Build()`, before `app.MapControllers()`):
+2. **Enable it** (after `builder.Build()`, **before** `app.UseHttpsRedirection()` and `app.MapControllers()`):
    ```csharp
    app.UseCors("AllowFrontend");
    ```
+   *(Middleware order matters: if `UseHttpsRedirection()` runs first, `http://localhost:5062` sends a `307 Redirect` to `https://localhost:7130` — and browsers block cross-origin redirects. Either call the `https://` port directly or skip `UseHttpsRedirection()` in local dev.)*
 
 ### What Each Part Means
 - **Named Policy (`"AllowFrontend"`):** Lets an app define multiple CORS rules (e.g., one for your frontend, another for public read-only APIs) and choose which one to apply in `UseCors(...)`.
@@ -49,6 +50,14 @@ In `Program.cs`:
 
 ---
 
-## 3. Trade-off: CORS vs. Same-Origin Proxy
+## 3. Why `.NET` Redirects `http://` → `https://` (and Breaks CORS)
+- **Security & Production Parity:** Plain HTTP sends data unencrypted, so ASP.NET Core enables `app.UseHttpsRedirection()` by default.
+- **Why the port changes (`5062` → `7130`):** HTTP and HTTPS cannot share the exact same port on one server.
+- **Why `307 Temporary Redirect`:** A server cannot upgrade an existing plain-text TCP connection to TLS mid-request — so it tells the browser to close the HTTP connection and make a new encrypted request to `https://`.
+- **How to avoid the CORS redirect error:** Call the `https://` port directly from your frontend (or skip `UseHttpsRedirection()` in local dev).
+
+---
+
+## 4. Trade-off: CORS vs. Same-Origin Proxy
 - **CORS (`UseCors`):** Great for learning and when frontend & backend live on separate domains.
 - **Reverse Proxy (e.g. Caddy / Vite proxy):** Serves both from the same origin, avoiding CORS altogether.
