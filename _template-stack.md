@@ -1,10 +1,10 @@
 ---
 title: "<The thing, e.g. Registering services and lifetimes>"
 summary: "<Card text, one sentence>"
-why: "<One line: what this lets me do in C#/ASP.NET>"
+why: "<One line: what this lets me do>"
 kind: stack
-domain: languages           # concept lives elsewhere; this is the syntax side
-concept: backend/how-an-api-is-built/dependency-injection   # path of the concept note
+domain: languages           # or backend / frontend
+concept: backend/how-an-api-is-built/dependency-injection   # optional path of related concept note
 level: beginner
 tags: []
 order: 1
@@ -14,14 +14,4 @@ nextQuestion: "<What I need next>"
 
 # <Title>
 
-## What does it do?
-<!-- One line. -->
-
-## The smallest example
-<!-- 10 lines of code or fewer, with a comment saying why each part is there. -->
-
-## Gotchas
-<!-- What bit me. -->
-
-## Back to the concept
-[<Concept note title>](<relative link to the concept note>)
+<!-- Short reference: what it does, a small example, and any gotchas that bit you. -->
