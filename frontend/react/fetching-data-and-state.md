@@ -1,163 +1,66 @@
 ---
-title: "Fetching API Data & React State"
-shortTitle: "Fetching Data & State"
-summary: "How to reason through fetch(), the Response object, res.ok, two-step await, and React state when building a search feature."
+title: "Calling a Backend API with fetch() (The Response Object)"
+shortTitle: "fetch() & Response"
+summary: "How fetch() sends an HTTP request, why await fetch() returns a Response stream instead of JSON, and how to inspect 400 errors with res.ok and DevTools."
 domain: frontend
 kind: concept
-why: "Understanding why fetch() returns a Response stream instead of raw JSON—and how React state triggers re-renders—lets you debug and build any API integration from scratch."
+why: "Knowing why fetch() resolves to a Response object—and why it does not throw on 400/500 errors—lets you debug API calls from first principles."
 level: beginner
-tags: [react, typescript, fetch, usestate, async]
+tags: [react, fetch, http, async, debugging]
 order: 1
 status: published
 ---
 
-# Fetching API Data & React State
+# Calling a Backend API with `fetch()`
 
-Suppose you are building a **User Directory**: a user types a name, clicks **Search**, and sees matching users from `https://example.com/api/users?q=...`.
-
-Instead of memorizing boilerplate, here is how you figure out each piece as the problem demands it.
+Once a form is validated and ready to submit, the next step is asking the backend for data. In the browser, the built-in tool for sending HTTP requests is `fetch(url)`.
 
 ---
 
-## 1. Stopping the Browser's Default Form Reload
-You start with an HTML `<form>` and an `onSubmit` handler. The first thing you notice when clicking **Search** is that the entire page refreshes and wipes everything.
+## Sending Query Parameters with `fetch()`
+
+By default, `fetch(url)` sends a `GET` request. When an endpoint expects query parameters (like `from`, `to`, and `date`), they go in the URL after `?`, separated by `&`:
+
 ```tsx
-const handleSearch = async (e: React.FormEvent) => {
+const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
   e.preventDefault();
-```
-- **Why:** HTML forms reload the page by default. `e.preventDefault()` hands control to JavaScript.
-
----
-
-## 2. Capturing Input Without Fragile DOM Lookups
-You need the text the user typed. Reading `e.target[0].value` works until you add or reorder an input. Instead, you keep the input in React state (**controlled input**):
-```tsx
-const [query, setQuery] = useState('');
-```
-```tsx
-<input
-  value={query}
-  onChange={(e) => setQuery(e.target.value)}
-  placeholder="Search by name"
-/>
-```
-- **Why:** Every keystroke updates `query`, so `handleSearch` always has the latest value.
-
----
-
-## 3. Making the Request: Why `fetch()` Returns a `Response`, Not JSON
-Next, you call `fetch()` and log what comes back:
-```tsx
-const res = await fetch(`https://example.com/api/users?q=${query}`);
-console.log(res);
-```
-You expect an array of users, **but `console.log(res)` prints a `Response` object**:
-`Response { status: 200, ok: true, headers: Headers, body: ReadableStream }`
-
-### Why doesn't `fetch()` just give you the JSON?
-1. **HTTP arrives in two phases:** The server sends the **status & headers** first; the **body** streams in after. `fetch()` resolves as soon as the headers arrive.
-2. **Not every URL returns JSON:** `fetch()` is a general HTTP client — a URL might return HTML, plain text, or an image. It can't assume JSON.
-
----
-
-## 4. Checking `res.ok` Before Reading the Body
-Before trying to parse the body, check whether the server actually succeeded:
-```tsx
-if (!res.ok) {
-  throw new Error(`Request failed with status ${res.status}`);
-}
-```
-- **Why:** `fetch()` only throws on network failure (like no internet). A `404 Not Found` or `500 Server Error` still resolves `res` — `res.ok` is `true` only for `200–299` status codes.
-
----
-
-## 5. Discovering How to Read the Body (`res.json()` vs. `text()` vs. `blob()`)
-You have a `Response` whose `body` is a `ReadableStream`. How do you know which method to call?
-- **Check DevTools (Network tab) or API docs:** Look at the `Content-Type` response header:
-  - `application/json` → `res.json()` (parses JSON text into a JS object/array)
-  - `text/plain` or `text/html` → `res.text()` (returns a raw string)
-  - `image/png`, `application/pdf` → `res.blob()` (returns binary file data)
-- **Editor autocomplete:** Typing `res.` in your editor lists these body-reading methods.
-
-### Why does `res.json()` also need `await`?
-Reading the rest of the body stream over the network takes time, so `res.json()` returns a `Promise`:
-```tsx
-const data = await res.json();
-```
-- **If you skip the second `await`:** `data` will be `Promise { <pending> }` instead of your array, and `data.map(...)` will crash.
-
----
-
-## 6. Storing Results in Typed `useState`
-A normal `let users = []` variable won't tell React to re-render the screen when `data` arrives. `useState` stores the data **and** triggers a UI update:
-```tsx
-interface User {
-  id: number;
-  name: string;
-  email: string;
-}
-
-const [users, setUsers] = useState<User[]>([]);
-```
-- **Why `<User[]>`?** In TypeScript, `useState([])` without a type infers `never[]` (an array that can never hold items), causing `Property 'name' does not exist on type 'never'` when rendering.
-
----
-
-## 7. Rendering the List (`.map()` and `key`)
-```tsx
-{users.map((user) => (
-  <div key={user.id}>
-    <strong>{user.name}</strong> — {user.email}
-  </div>
-))}
-```
-- **Why `key={user.id}`?** React needs a stable, unique `key` on each item to track updates efficiently.
-
----
-
-## Complete Example
-Supply any API endpoint returning `{ id, name, email }[]` and this component runs end-to-end:
-
-```tsx
-import React, { useState } from 'react';
-
-interface User {
-  id: number;
-  name: string;
-  email: string;
-}
-
-export function UserSearch() {
-  const [query, setQuery] = useState('');
-  const [users, setUsers] = useState<User[]>([]);
-
-  const handleSearch = async (e: React.FormEvent) => {
-    e.preventDefault();
-    const res = await fetch(`https://example.com/api/users?q=${query}`);
-    if (!res.ok) {
-      throw new Error(`Request failed with status ${res.status}`);
-    }
-    const data = await res.json();
-    setUsers(data);
-  };
-
-  return (
-    <div>
-      <form onSubmit={handleSearch}>
-        <input
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          placeholder="Search by name"
-        />
-        <button type="submit">Search</button>
-      </form>
-
-      {users.map((user) => (
-        <div key={user.id}>
-          <strong>{user.name}</strong> — {user.email}
-        </div>
-      ))}
-    </div>
+  const res = await fetch(
+    `https://example.com/api/search?from=${values.from}&to=${values.to}&date=${values.date}`
   );
-}
+  console.log(res);
+};
 ```
+
+Because talking to a server over the network takes time, `fetch()` cannot return the server's reply immediately. Instead, it returns a **Promise** (a placeholder for a future result). Marking `handleSubmit` as `async` lets you use `await` to pause until the server responds.
+
+*(Make sure the protocol matches what your backend actually listens on — e.g., `https://` vs `http://` — otherwise the browser will fail to connect before any HTTP status is returned.)*
+
+---
+
+## Why `await fetch()` Gives a `Response`, Not JSON
+
+If you log `res` right after `await fetch(...)`, you do **not** get your array of results. You get a **`Response`** object:
+
+![Logging fetch() shows a Response object with body: ReadableStream and bodyUsed: false](../assets/fetch-response-object.png)
+
+Notice two clues in that output: `body: ReadableStream` and `bodyUsed: false`.
+
+`fetch()` resolves to a `Response` instead of raw JSON for two reasons:
+
+1. **HTTP arrives in two phases.** The server sends the **status code and headers** first (`status: 200`, `ok: true`), and the **body** streams in afterward. `fetch()` resolves as soon as the headers arrive — the body stream hasn't been read yet (`bodyUsed: false`).
+2. **`fetch()` is a general HTTP client.** A URL might return JSON, plain text, HTML, or an image. `fetch()` can't assume every response is JSON, so it hands you the `Response` wrapper first.
+
+---
+
+## Why `400 Bad Request` Doesn't Jump to `catch`
+
+`fetch()` only throws an error if the **network itself fails** (for example, the server is offline or unreachable).
+
+If the server receives your request and replies with `400 Bad Request` or `500 Internal Server Error`, the HTTP exchange *did* succeed — so `await fetch(...)` still resolves normally, just with `res.ok === false`.
+
+### How to debug a `400 Bad Request`
+1. Open browser **DevTools → Network** and trigger the request again.
+2. Click the failed red request and check:
+   - **Payload** (or **Headers → Request URL**): verify the exact query parameters the frontend sent.
+   - **Response** (or **Preview**): read the exact error message the backend returned (for example, a missing/case-sensitive parameter or a date format mismatch).
+3. In code, always check `if (!res.ok)` before trying to read the response as JSON — a `400` endpoint often returns plain text instead of JSON.
