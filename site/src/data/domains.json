@@ -58,5 +58,11 @@
     "description": "Embeddings, RAG, compound AI systems, and agents.",
     "icon": "sparkles",
     "order": 10
+  },
+  "frontend": {
+    "name": "Frontend",
+    "description": "React, TypeScript, state management, and browser rendering.",
+    "icon": "layout",
+    "order": 11
   }
 }
