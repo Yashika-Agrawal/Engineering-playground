@@ -25,10 +25,10 @@ When a user submits a search form in React, you want to call your backend API an
 ### A. `e.preventDefault()` (Stop Full Page Reload)
 By default, submitting an HTML `<form>` reloads the entire browser tab and wipes your React state. Calling `e.preventDefault()` inside `onSubmit` stops the reload so React can handle the request smoothly.
 
-### B. `async / await` + `fetch()` + `res.json()`
-- `fetch(url)` sends the HTTP request and returns a `Promise` (it doesn't block the browser while waiting).
-- `await fetch(url)` waits for the HTTP response headers.
-- `await res.json()` reads the response body and parses the JSON string into a JavaScript array/object.
+### B. Why Do We `await` Twice (`await fetch()` + `await res.json()`)?
+Think of ordering a package online:
+1. **`const res = await fetch(url)`** → The delivery driver arrives and hands you the **sealed box** (`Response` object). It has the shipping label (`status: 200`, headers), **not** the items inside yet.
+2. **`const data = await res.json()`** → You **open the box** and unpack the raw text stream into a real JavaScript array/object (`data`). Downloading and parsing that stream also takes time, so `res.json()` needs its own `await`.
 
 ### C. `useState` (Triggering a UI Re-Render)
 If you store API results in a normal `let items = []`, React has no idea the variable changed and **won't update the screen**.
