@@ -74,6 +74,14 @@ console.log(data);
 - **Why `response.json()` is asynchronous:** Reading the remaining body stream over the network and parsing it into JavaScript objects takes time, so `response.json()` also returns a **Promise** and needs `await`.
 - **Why the body is consumed only once:** A `ReadableStream` is a one-way pipe of bytes. Once `response.json()` (or `response.text()`) reads it, `bodyUsed` becomes `true`, and calling `.json()` a second time throws an error.
 
+### Choosing `response.json()` vs `response.text()` by `Content-Type`
+
+Check the response's **`Content-Type`** header in DevTools (**Network → Headers → Response Headers**) to know which reader to use:
+- **`application/json`** → use **`await response.json()`** (reads the stream and parses it into JS objects/arrays).
+- **`text/plain` or `text/html`** → use **`await response.text()`** (reads the stream as a plain string — useful for plain-text error messages).
+
+Calling `response.json()` on plain text throws a `SyntaxError`, while calling `response.text()` on JSON leaves you with a raw string instead of a usable array or object.
+
 ---
 
 ## 4. Checking `response.ok` for HTTP Errors
