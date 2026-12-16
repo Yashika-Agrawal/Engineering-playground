@@ -116,3 +116,25 @@ Looking back at the logged `Response` from RailRush (`localhost:5173` calling `h
 - **`status: 200` and `ok: true`** confirm the ASP.NET Core endpoint accepted the query and succeeded.
 - **`body: ReadableStream` and `bodyUsed: false`** simply mean the JSON hasn't been read yet with `await response.json()` — not that the backend returned an empty or broken payload.
 - **Inspecting both in DevTools:** Use the **Network** tab (click the request → **Headers** and **Response**/**Preview**) to inspect the raw HTTP metadata and returned JSON, and log `data` after `await response.json()` to inspect the parsed JavaScript array in **Console**.
+
+---
+
+## 6. Saving Fetched Data in `useState` to Re-Render the UI
+
+A local variable like `const data = await response.json()` only exists while `handleSubmit` is running — it disappears when the function finishes, and mutating a regular variable does **not** tell React to re-render the screen.
+
+To keep the fetched data and display it in JSX, store it in **React state**:
+
+```tsx
+const [items, setItems] = useState<Item[]>([]);
+// inside handleSubmit after await response.json():
+setItems(data);
+```
+
+Calling `setItems(data)` saves the array across renders and tells React to re-run the component so the UI updates. You can then render each item with `.map()` and a unique `key`:
+
+```tsx
+{items.map((item) => (
+  <div key={item.id}>{item.name}</div>
+))}
+```
