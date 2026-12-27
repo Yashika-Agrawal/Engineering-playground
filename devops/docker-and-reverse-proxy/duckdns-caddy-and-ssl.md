@@ -8,7 +8,6 @@ order: 5
 status: published
 area: deploy
 problems:
-  - "HTTPS certificate error on custom domain"
   - "Reverse proxy not forwarding to backend container"
 related:
   - "devops/docker-and-reverse-proxy/docker-networking-and-port-mapping"

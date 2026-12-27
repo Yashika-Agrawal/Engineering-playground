@@ -12,7 +12,6 @@ paths:
     step: 2
 area: backend
 problems:
-  - "Endpoint returns 404 even though controller exists"
   - "How [Route] and [HttpGet] map URLs"
 related:
   - "languages/aspnet-core/query-params-and-filtering"

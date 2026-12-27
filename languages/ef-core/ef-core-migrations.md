@@ -13,7 +13,6 @@ paths:
 area: data
 problems:
   - "Database table missing after adding model"
-  - "Pending model changes error in EF Core"
 related:
   - "languages/ef-core/ef-core-basics"
 ---

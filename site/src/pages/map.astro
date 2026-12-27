@@ -1,9 +1,11 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
-import { displayTitle, getPublishedNotes, withBase } from '../lib/notes';
+import topicsData from '../content/topics.json';
+import { displayTitle, getPublishedNotes, withBase, type TopicMeta } from '../lib/notes';
 
 const notes = await getPublishedNotes();
 const bySlug = new Map(notes.map((n) => [n.slug, n]));
+const topicsMap = topicsData as Record<string, TopicMeta>;
 
 const AREA_META = [
   { key: 'frontend', label: 'Frontend' },
@@ -24,8 +26,17 @@ interface MapNoteRef {
 interface MapProblemItem {
   id: string;
   problem: string;
+  topicKey: string;
+  topicTitle: string;
   note: MapNoteRef;
   related: MapNoteRef[];
+}
+
+function formatFallbackTopic(key: string): string {
+  return key
+    .split('-')
+    .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
+    .join(' ');
 }
 
 const grouped = new Map<AreaKey, MapProblemItem[]>();
@@ -40,6 +51,9 @@ for (const n of notes) {
   if (!data.area || !data.problems || data.problems.length === 0) continue;
   const bucket = grouped.get(data.area);
   if (!bucket) continue;
+
+  const topicFullKey = `${data.domain}/${n.topicKey}`;
+  const topicTitle = topicsMap[topicFullKey]?.title ?? formatFallbackTopic(n.topicKey);
 
   const relatedRefs: MapNoteRef[] = (data.related ?? [])
     .map((slug) => bySlug.get(slug.replace(/\.md$/i, '').replace(/^\/+/, '')))
@@ -62,6 +76,8 @@ for (const n of notes) {
     bucket.push({
       id: `${n.slug}::${idx}`,
       problem: problemText,
+      topicKey: topicFullKey,
+      topicTitle,
       note: noteRef,
       related: relatedRefs,
     });
@@ -91,7 +107,7 @@ const mapAreas = AREA_META.map((a) => ({
           type="search"
           id="map-filter-input"
           class="map-filter-input"
-          placeholder="I'm stuck with... (e.g. browser blocks my API call, Promise pending, 404)"
+          placeholder="I'm stuck with... (e.g. browser blocks my API call, Promise pending, docker permission)"
           autocomplete="off"
           aria-label="Filter problems"
         />
@@ -111,12 +127,12 @@ const mapAreas = AREA_META.map((a) => ({
         <div class="map-col-list" id="map-problem-list"></div>
       </section>
 
-      <section class="map-col" data-col="note">
+      <section class="map-col map-col-sticky" data-col="note">
         <h2 class="map-col-label">READ THIS</h2>
         <div class="map-col-list" id="map-note-card"></div>
       </section>
 
-      <section class="map-col" data-col="related">
+      <section class="map-col map-col-sticky" data-col="related">
         <h2 class="map-col-label">CONNECTS TO</h2>
         <div class="map-col-list" id="map-related-list"></div>
       </section>
@@ -150,6 +166,7 @@ const mapAreas = AREA_META.map((a) => ({
       var accordionEl = document.getElementById('map-accordion');
 
       var activeAreaKey = mapAreas[0].key;
+      var activeTopicKey = mapAreas[0].items[0] ? mapAreas[0].items[0].topicKey : null;
       var activeProblemId = mapAreas[0].items[0] ? mapAreas[0].items[0].id : null;
       var filterQuery = '';
 
@@ -167,7 +184,7 @@ const mapAreas = AREA_META.map((a) => ({
         return mapAreas
           .map(function (area) {
             var matched = area.items.filter(function (item) {
-              var hay = (item.problem + ' ' + item.note.title + ' ' + area.label).toLowerCase();
+              var hay = (item.problem + ' ' + item.note.title + ' ' + item.topicTitle + ' ' + area.label).toLowerCase();
               return hay.indexOf(q) !== -1;
             });
             return { key: area.key, label: area.label, items: matched };
@@ -177,15 +194,35 @@ const mapAreas = AREA_META.map((a) => ({
           });
       }
 
+      function groupByTopic(items) {
+        var topics = [];
+        var byKey = {};
+        items.forEach(function (item) {
+          if (!byKey[item.topicKey]) {
+            byKey[item.topicKey] = { key: item.topicKey, title: item.topicTitle, items: [] };
+            topics.push(byKey[item.topicKey]);
+          }
+          byKey[item.topicKey].items.push(item);
+        });
+        return topics;
+      }
+
       function ensureValidSelection(areas) {
         if (areas.length === 0) {
           activeAreaKey = null;
+          activeTopicKey = null;
           activeProblemId = null;
           return;
         }
         var area = areas.find(function (a) { return a.key === activeAreaKey; }) || areas[0];
         activeAreaKey = area.key;
-        var item = area.items.find(function (i) { return i.id === activeProblemId; }) || area.items[0];
+
+        var item = area.items.find(function (i) { return i.id === activeProblemId; });
+        if (!item) {
+          var topicItems = area.items.filter(function (i) { return i.topicKey === activeTopicKey; });
+          item = topicItems[0] || area.items[0];
+        }
+        activeTopicKey = item ? item.topicKey : null;
         activeProblemId = item ? item.id : null;
       }
 
@@ -238,6 +275,7 @@ const mapAreas = AREA_META.map((a) => ({
 
         var currentArea = areas.find(function (a) { return a.key === activeAreaKey; }) || areas[0];
         var currentItem = currentArea.items.find(function (i) { return i.id === activeProblemId; }) || currentArea.items[0];
+        var topicGroups = groupByTopic(currentArea.items);
 
         areaListEl.innerHTML = areas
           .map(function (a) {
@@ -250,13 +288,31 @@ const mapAreas = AREA_META.map((a) => ({
           })
           .join('');
 
-        problemListEl.innerHTML = currentArea.items
-          .map(function (item) {
-            var isActive = item.id === currentItem.id;
+        problemListEl.innerHTML = topicGroups
+          .map(function (tg) {
+            var isTopicOpen = tg.key === activeTopicKey || filterQuery.trim() !== '';
+            var itemsHtml = isTopicOpen
+              ? '<div class="map-topic-items">' +
+                tg.items
+                  .map(function (item) {
+                    var isActive = item.id === currentItem.id;
+                    return (
+                      '<button type="button" class="map-node' + (isActive ? ' is-active' : '') + '" data-problem="' + escapeHtml(item.id) + '">' +
+                      '<span>' + escapeHtml(item.problem) + '</span>' +
+                      '</button>'
+                    );
+                  })
+                  .join('') +
+                '</div>'
+              : '';
             return (
-              '<button type="button" class="map-node' + (isActive ? ' is-active' : '') + '" data-problem="' + escapeHtml(item.id) + '">' +
-              '<span>' + escapeHtml(item.problem) + '</span>' +
-              '</button>'
+              '<div class="map-topic-group' + (isTopicOpen ? ' is-open' : '') + '">' +
+              '<button type="button" class="map-topic-btn" data-topic="' + escapeHtml(tg.key) + '" aria-expanded="' + (isTopicOpen ? 'true' : 'false') + '">' +
+              '<span class="map-topic-title">' + escapeHtml(tg.title) + '</span>' +
+              '<span class="map-topic-meta">' + tg.items.length + ' ' + (isTopicOpen ? '▾' : '▸') + '</span>' +
+              '</button>' +
+              itemsHtml +
+              '</div>'
             );
           })
           .join('');
@@ -295,37 +351,55 @@ const mapAreas = AREA_META.map((a) => ({
         accordionEl.innerHTML = areas
           .map(function (area) {
             var isAreaOpen = area.key === activeAreaKey;
-            var problemsHtml = area.items
-              .map(function (item) {
-                var isItemOpen = item.id === activeProblemId;
-                var relHtml =
-                  item.related.length > 0
-                    ? '<div class="map-acc-related">' +
-                      '<div class="map-acc-sub">CONNECTS TO</div>' +
-                      item.related
-                        .map(function (r) {
-                          return '<a href="' + escapeHtml(r.url) + '" class="map-related-card">' + escapeHtml(r.title) + '</a>';
-                        })
-                        .join('') +
-                      '</div>'
-                    : '';
+            var topicGroups = groupByTopic(area.items);
+            var topicsHtml = topicGroups
+              .map(function (tg) {
+                var isTopicOpen = isAreaOpen && (tg.key === activeTopicKey || filterQuery.trim() !== '');
+                var problemsHtml = isTopicOpen
+                  ? tg.items
+                      .map(function (item) {
+                        var isItemOpen = item.id === activeProblemId;
+                        var relHtml =
+                          item.related.length > 0
+                            ? '<div class="map-acc-related">' +
+                              '<div class="map-acc-sub">CONNECTS TO</div>' +
+                              item.related
+                                .map(function (r) {
+                                  return '<a href="' + escapeHtml(r.url) + '" class="map-related-card">' + escapeHtml(r.title) + '</a>';
+                                })
+                                .join('') +
+                              '</div>'
+                            : '';
+
+                        return (
+                          '<div class="map-acc-problem' + (isItemOpen ? ' is-open' : '') + '">' +
+                          '<button type="button" class="map-acc-problem-btn" data-acc-problem="' + escapeHtml(item.id) + '" data-acc-area="' + escapeHtml(area.key) + '" data-acc-topic="' + escapeHtml(tg.key) + '">' +
+                          '<span>' + escapeHtml(item.problem) + '</span>' +
+                          '<span aria-hidden="true">' + (isItemOpen ? '−' : '+') + '</span>' +
+                          '</button>' +
+                          (isItemOpen
+                            ? '<div class="map-acc-body">' +
+                              '<a href="' + escapeHtml(item.note.url) + '" class="map-note-card">' +
+                              '<div class="map-note-title">' + escapeHtml(item.note.title) + '</div>' +
+                              '<div class="map-note-summary">' + escapeHtml(item.note.summary) + '</div>' +
+                              '<div class="map-note-cta">Open note →</div>' +
+                              '</a>' +
+                              relHtml +
+                              '</div>'
+                            : '') +
+                          '</div>'
+                        );
+                      })
+                      .join('')
+                  : '';
 
                 return (
-                  '<div class="map-acc-problem' + (isItemOpen ? ' is-open' : '') + '">' +
-                  '<button type="button" class="map-acc-problem-btn" data-acc-problem="' + escapeHtml(item.id) + '" data-acc-area="' + escapeHtml(area.key) + '">' +
-                  '<span>' + escapeHtml(item.problem) + '</span>' +
-                  '<span aria-hidden="true">' + (isItemOpen ? '−' : '+') + '</span>' +
+                  '<div class="map-topic-group' + (isTopicOpen ? ' is-open' : '') + '">' +
+                  '<button type="button" class="map-topic-btn" data-acc-topic-toggle="' + escapeHtml(tg.key) + '" data-acc-area="' + escapeHtml(area.key) + '">' +
+                  '<span class="map-topic-title">' + escapeHtml(tg.title) + '</span>' +
+                  '<span class="map-topic-meta">' + tg.items.length + ' ' + (isTopicOpen ? '▾' : '▸') + '</span>' +
                   '</button>' +
-                  (isItemOpen
-                    ? '<div class="map-acc-body">' +
-                      '<a href="' + escapeHtml(item.note.url) + '" class="map-note-card">' +
-                      '<div class="map-note-title">' + escapeHtml(item.note.title) + '</div>' +
-                      '<div class="map-note-summary">' + escapeHtml(item.note.summary) + '</div>' +
-                      '<div class="map-note-cta">Open note →</div>' +
-                      '</a>' +
-                      relHtml +
-                      '</div>'
-                    : '') +
+                  (isTopicOpen ? '<div class="map-topic-items">' + problemsHtml + '</div>' : '') +
                   '</div>'
                 );
               })
@@ -337,7 +411,7 @@ const mapAreas = AREA_META.map((a) => ({
               '<span>' + escapeHtml(area.label) + '</span>' +
               '<span class="map-acc-count">' + area.items.length + '</span>' +
               '</button>' +
-              (isAreaOpen ? '<div class="map-acc-problems">' + problemsHtml + '</div>' : '') +
+              (isAreaOpen ? '<div class="map-acc-problems">' + topicsHtml + '</div>' : '') +
               '</div>'
             );
           })
@@ -355,12 +429,22 @@ const mapAreas = AREA_META.map((a) => ({
         var target = e.target.closest('button');
         if (!target) return;
         var areaAttr = target.getAttribute('data-area');
+        var topicAttr = target.getAttribute('data-topic');
         var probAttr = target.getAttribute('data-problem');
         if (areaAttr) {
           activeAreaKey = areaAttr;
           var areas = getFilteredAreas();
           var found = areas.find(function (a) { return a.key === activeAreaKey; });
-          activeProblemId = found && found.items[0] ? found.items[0].id : null;
+          var first = found && found.items[0] ? found.items[0] : null;
+          activeTopicKey = first ? first.topicKey : null;
+          activeProblemId = first ? first.id : null;
+          renderAll();
+        } else if (topicAttr) {
+          activeTopicKey = topicAttr;
+          var areas2 = getFilteredAreas();
+          var found2 = areas2.find(function (a) { return a.key === activeAreaKey; });
+          var firstInTopic = found2 ? found2.items.find(function (i) { return i.topicKey === topicAttr; }) : null;
+          if (firstInTopic) activeProblemId = firstInTopic.id;
           renderAll();
         } else if (probAttr) {
           activeProblemId = probAttr;
@@ -373,15 +457,27 @@ const mapAreas = AREA_META.map((a) => ({
           var target = e.target.closest('button');
           if (!target) return;
           var areaToggle = target.getAttribute('data-acc-area-toggle');
+          var topicToggle = target.getAttribute('data-acc-topic-toggle');
           var probToggle = target.getAttribute('data-acc-problem');
           if (areaToggle) {
             activeAreaKey = areaToggle;
             var areas = getFilteredAreas();
             var found = areas.find(function (a) { return a.key === activeAreaKey; });
-            activeProblemId = found && found.items[0] ? found.items[0].id : null;
+            var first = found && found.items[0] ? found.items[0] : null;
+            activeTopicKey = first ? first.topicKey : null;
+            activeProblemId = first ? first.id : null;
+            renderAll();
+          } else if (topicToggle) {
+            activeAreaKey = target.getAttribute('data-acc-area') || activeAreaKey;
+            activeTopicKey = topicToggle;
+            var areas2 = getFilteredAreas();
+            var found2 = areas2.find(function (a) { return a.key === activeAreaKey; });
+            var firstInTopic = found2 ? found2.items.find(function (i) { return i.topicKey === topicToggle; }) : null;
+            if (firstInTopic) activeProblemId = firstInTopic.id;
             renderAll();
           } else if (probToggle) {
             activeAreaKey = target.getAttribute('data-acc-area') || activeAreaKey;
+            activeTopicKey = target.getAttribute('data-acc-topic') || activeTopicKey;
             activeProblemId = probToggle;
             renderAll();
           }
@@ -398,6 +494,9 @@ const mapAreas = AREA_META.map((a) => ({
       window.addEventListener('resize', function () {
         requestAnimationFrame(drawLines);
       });
+      window.addEventListener('scroll', function () {
+        requestAnimationFrame(drawLines);
+      }, { passive: true });
 
       renderAll();
     })();

@@ -1185,6 +1185,14 @@ button {
     display: inline-flex;
   }
   .topbar-search {
+    flex: 0 0 auto;
+    width: 38px;
+    max-width: 38px;
+    padding: 0;
+    justify-content: center;
+  }
+  .topbar-search-left span,
+  .topbar-search .kbd-badge {
     display: none;
   }
   .sidebar {
@@ -2109,6 +2117,52 @@ button {
   color: var(--text-muted);
 }
 
+.map-col-sticky {
+  position: sticky;
+  top: calc(var(--topbar-height) + 16px);
+}
+
+.map-topic-group {
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--bg-surface);
+  overflow: hidden;
+}
+
+.map-topic-group.is-open {
+  border-color: var(--border-strong);
+}
+
+.map-topic-btn {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 12px;
+  border: none;
+  background: transparent;
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 600;
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.map-topic-meta {
+  font-size: 12px;
+  color: var(--text-muted);
+  flex-shrink: 0;
+}
+
+.map-topic-items {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 0 10px 10px;
+}
+
 @media (max-width: 859px) {
   .map-board {
     display: none;
@@ -2119,7 +2173,22 @@ button {
   .map-legend {
     display: none;
   }
-  .topbar-map-link {
+}
+
+@media (max-width: 520px) {
+  .topbar-inner {
+    padding: 0 12px;
+    gap: 8px;
+  }
+  .brand-link span:not(.brand-mark) {
     display: none;
+  }
+  .streak-chip {
+    display: none;
+  }
+  .topbar-map-link {
+    font-size: 12px;
+    padding: 5px 8px;
+    white-space: nowrap;
   }
 }

@@ -23,6 +23,7 @@ const EXCLUDED_FILES_LOWER = new Set([
   '_template.md',
   'site-build-prompt.md',
   'agents.md',
+  'prompt.md',
 ]);
 
 const ASSET_EXTENSIONS = new Set([

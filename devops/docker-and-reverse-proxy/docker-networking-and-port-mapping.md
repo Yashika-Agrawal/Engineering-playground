@@ -9,7 +9,6 @@ status: published
 area: deploy
 problems:
   - "Container can't reach localhost or another container"
-  - "Connection refused between Docker services"
 related:
   - "devops/docker-and-reverse-proxy/duckdns-caddy-and-ssl"
 ---

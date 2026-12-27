@@ -12,7 +12,6 @@ paths:
     step: 13
 area: backend
 problems:
-  - "Query parameter is always null in controller"
   - "Case-sensitive filter misses lowercase input"
 related:
   - "languages/aspnet-core/controllers-and-routing"

@@ -179,7 +179,8 @@ const {
           var summary = (note.summary || '').toLowerCase();
           var tags = (note.tags || []).join(' ').toLowerCase();
           var problems = (note.problems || []).join(' ').toLowerCase();
-          var haystack = title + ' ' + problems + ' ' + tags + ' ' + summary;
+          var body = (note.body || '').toLowerCase();
+          var haystack = title + ' ' + problems + ' ' + tags + ' ' + summary + ' ' + body;
 
           for (var i = 0; i < tokens.length; i++) {
             if (haystack.indexOf(tokens[i]) === -1) return -1;
@@ -192,6 +193,7 @@ const {
             if (problems.indexOf(t) !== -1) score += 8;
             if (tags.indexOf(t) !== -1) score += 5;
             if (summary.indexOf(t) !== -1) score += 2;
+            if (body.indexOf(t) !== -1) score += 1;
           }
           return score;
         }

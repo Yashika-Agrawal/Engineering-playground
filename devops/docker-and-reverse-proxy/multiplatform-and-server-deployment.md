@@ -6,6 +6,13 @@ level: intermediate
 tags: [docker, buildx, multi-platform, deployment]
 order: 3
 status: published
+area: deploy
+problems:
+  - "Docker permission denied when running without sudo"
+  - "Exec format error: ARM64 vs AMD64 image on server"
+related:
+  - "devops/docker-and-reverse-proxy/docker-networking-and-port-mapping"
+  - "devops/docker-and-reverse-proxy/duckdns-caddy-and-ssl"
 ---
 
 # Server Deployment & Multi-Platform Architecture
