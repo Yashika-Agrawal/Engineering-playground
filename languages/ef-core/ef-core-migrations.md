@@ -10,6 +10,12 @@ kind: stack
 paths: 
   - name: build-railrush
     step: 11
+area: data
+problems:
+  - "Database table missing after adding model"
+  - "Pending model changes error in EF Core"
+related:
+  - "languages/ef-core/ef-core-basics"
 ---
 
 # EF Core Migrations (Quick Revision)

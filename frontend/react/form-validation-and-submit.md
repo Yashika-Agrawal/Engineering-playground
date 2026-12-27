@@ -9,6 +9,14 @@ level: beginner
 tags: [react, forms, validation, onsubmit, usestate]
 order: 3
 status: published
+area: frontend
+problems:
+  - "Form errors show one by one"
+  - "Form submit reloads the whole page"
+  - "Check if any field in errors object has a message"
+related:
+  - "frontend/react/controlled-vs-uncontrolled-inputs"
+  - "frontend/javascript/ways-to-read-array"
 ---
 
 # Form Submission & Validating All Fields at Once

@@ -95,6 +95,8 @@ for (const { fullPath, relPath } of topicFiles) {
 }
 
 const seenTopicDirs = new Set();
+const publishedSlugs = new Set();
+const validNotes = [];
 
 for (const { fullPath, relPath } of markdownFiles) {
   const parts = relPath.split(path.sep);
@@ -116,7 +118,26 @@ for (const { fullPath, relPath } of markdownFiles) {
       failures.push({ relPath, errors: res.errors });
     }
   } else {
+    if (res.data.status === 'published') {
+      const slug = relPath.replace(/\.md$/i, '').split(path.sep).join('/');
+      publishedSlugs.add(slug);
+    }
+    validNotes.push({ relPath, data: res.data });
     checkContentWarnings(fullPath, relPath, res.data);
+  }
+}
+
+for (const { relPath, data } of validNotes) {
+  if (!data.related || data.related.length === 0) continue;
+  const badRelated = [];
+  for (const ref of data.related) {
+    const cleanRef = ref.replace(/\.md$/i, '').replace(/^\/+/, '');
+    if (!publishedSlugs.has(cleanRef)) {
+      badRelated.push(`related "${ref}" does not exist or is not published`);
+    }
+  }
+  if (badRelated.length > 0) {
+    failures.push({ relPath, errors: badRelated });
   }
 }
 

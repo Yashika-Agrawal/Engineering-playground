@@ -9,6 +9,13 @@ level: beginner
 tags: [sql, joins, postgresql]
 order: 1
 status: published
+area: data
+problems:
+  - "How to combine rows from two tables in SQL"
+  - "Joining foreign keys without duplicate rows"
+related:
+  - "database/sql/self_join"
+  - "languages/ef-core/ef-core-basics"
 ---
 
 # SQL `INNER JOIN`

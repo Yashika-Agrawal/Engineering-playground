@@ -16,6 +16,9 @@ const notes = defineCollection({
     concept: z.string().optional(),
     shortTitle: z.string().optional(),
     nextQuestion: z.string().optional(),
+    area: z.enum(['frontend', 'backend', 'data', 'deploy']).optional(),
+    problems: z.array(z.string()).optional(),
+    related: z.array(z.string()).optional(),
     paths: z
       .array(
         z.object({

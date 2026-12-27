@@ -9,6 +9,12 @@ level: beginner
 tags: [javascript, objects, arrays]
 order: 1
 status: published
+area: frontend
+problems:
+  - "Object.values is not working or can't .map() an object"
+  - "Check if any value in an object is truthy"
+related:
+  - "frontend/react/form-validation-and-submit"
 ---
 
 # Reading Objects as Arrays (`Object.values`, `Object.keys`, `Object.entries`)

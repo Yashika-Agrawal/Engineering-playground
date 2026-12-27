@@ -1,0 +1,405 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { displayTitle, getPublishedNotes, withBase } from '../lib/notes';
+
+const notes = await getPublishedNotes();
+const bySlug = new Map(notes.map((n) => [n.slug, n]));
+
+const AREA_META = [
+  { key: 'frontend', label: 'Frontend' },
+  { key: 'backend', label: 'Backend' },
+  { key: 'data', label: 'Data' },
+  { key: 'deploy', label: 'Deploy' },
+] as const;
+
+type AreaKey = (typeof AREA_META)[number]['key'];
+
+interface MapNoteRef {
+  slug: string;
+  title: string;
+  summary: string;
+  url: string;
+}
+
+interface MapProblemItem {
+  id: string;
+  problem: string;
+  note: MapNoteRef;
+  related: MapNoteRef[];
+}
+
+const grouped = new Map<AreaKey, MapProblemItem[]>();
+for (const a of AREA_META) grouped.set(a.key, []);
+
+for (const n of notes) {
+  const data = n.entry.data as typeof n.entry.data & {
+    area?: AreaKey;
+    problems?: string[];
+    related?: string[];
+  };
+  if (!data.area || !data.problems || data.problems.length === 0) continue;
+  const bucket = grouped.get(data.area);
+  if (!bucket) continue;
+
+  const relatedRefs: MapNoteRef[] = (data.related ?? [])
+    .map((slug) => bySlug.get(slug.replace(/\.md$/i, '').replace(/^\/+/, '')))
+    .filter((entry): entry is NonNullable<typeof entry> => Boolean(entry))
+    .map((entry) => ({
+      slug: entry.slug,
+      title: displayTitle(entry),
+      summary: entry.entry.data.summary,
+      url: entry.url,
+    }));
+
+  const noteRef: MapNoteRef = {
+    slug: n.slug,
+    title: displayTitle(n),
+    summary: data.why ?? data.summary,
+    url: n.url,
+  };
+
+  data.problems.forEach((problemText, idx) => {
+    bucket.push({
+      id: `${n.slug}::${idx}`,
+      problem: problemText,
+      note: noteRef,
+      related: relatedRefs,
+    });
+  });
+}
+
+const mapAreas = AREA_META.map((a) => ({
+  key: a.key,
+  label: a.label,
+  items: grouped.get(a.key) ?? [],
+})).filter((a) => a.items.length > 0);
+---
+
+<BaseLayout title="Problem Map — Engineering Playground" description="Pick an area and problem to jump straight to the right note and related concepts.">
+  <main class="map-page">
+    <div class="map-header">
+      <div class="map-title-row">
+        <div>
+          <h1 class="map-title">Problem Map</h1>
+          <p class="map-subtitle">Pick what you're stuck on to jump to the right note and connected concepts.</p>
+        </div>
+        <a href={withBase('/')} class="map-back-link">← All notes</a>
+      </div>
+
+      <div class="map-search-wrap">
+        <input
+          type="search"
+          id="map-filter-input"
+          class="map-filter-input"
+          placeholder="I'm stuck with... (e.g. browser blocks my API call, Promise pending, 404)"
+          autocomplete="off"
+          aria-label="Filter problems"
+        />
+      </div>
+    </div>
+
+    <div class="map-board" id="map-board">
+      <svg class="map-lines" id="map-lines" aria-hidden="true"></svg>
+
+      <section class="map-col" data-col="area">
+        <h2 class="map-col-label">AREA</h2>
+        <div class="map-col-list" id="map-area-list"></div>
+      </section>
+
+      <section class="map-col" data-col="problem">
+        <h2 class="map-col-label">PROBLEM</h2>
+        <div class="map-col-list" id="map-problem-list"></div>
+      </section>
+
+      <section class="map-col" data-col="note">
+        <h2 class="map-col-label">READ THIS</h2>
+        <div class="map-col-list" id="map-note-card"></div>
+      </section>
+
+      <section class="map-col" data-col="related">
+        <h2 class="map-col-label">CONNECTS TO</h2>
+        <div class="map-col-list" id="map-related-list"></div>
+      </section>
+    </div>
+
+    <div class="map-accordion" id="map-accordion"></div>
+
+    <footer class="map-legend" aria-label="Map legend">
+      <span class="map-legend-item">
+        <span class="map-legend-line map-legend-solid" aria-hidden="true"></span>
+        <span>your path</span>
+      </span>
+      <span class="map-legend-item">
+        <span class="map-legend-line map-legend-dashed" aria-hidden="true"></span>
+        <span>related note</span>
+      </span>
+    </footer>
+  </main>
+
+  <script is:inline define:vars={{ mapAreas }}>
+    (function () {
+      if (!Array.isArray(mapAreas) || mapAreas.length === 0) return;
+
+      var areaListEl = document.getElementById('map-area-list');
+      var problemListEl = document.getElementById('map-problem-list');
+      var noteCardEl = document.getElementById('map-note-card');
+      var relatedListEl = document.getElementById('map-related-list');
+      var boardEl = document.getElementById('map-board');
+      var svgEl = document.getElementById('map-lines');
+      var filterInput = document.getElementById('map-filter-input');
+      var accordionEl = document.getElementById('map-accordion');
+
+      var activeAreaKey = mapAreas[0].key;
+      var activeProblemId = mapAreas[0].items[0] ? mapAreas[0].items[0].id : null;
+      var filterQuery = '';
+
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      function getFilteredAreas() {
+        var q = filterQuery.trim().toLowerCase();
+        if (!q) return mapAreas;
+        return mapAreas
+          .map(function (area) {
+            var matched = area.items.filter(function (item) {
+              var hay = (item.problem + ' ' + item.note.title + ' ' + area.label).toLowerCase();
+              return hay.indexOf(q) !== -1;
+            });
+            return { key: area.key, label: area.label, items: matched };
+          })
+          .filter(function (area) {
+            return area.items.length > 0;
+          });
+      }
+
+      function ensureValidSelection(areas) {
+        if (areas.length === 0) {
+          activeAreaKey = null;
+          activeProblemId = null;
+          return;
+        }
+        var area = areas.find(function (a) { return a.key === activeAreaKey; }) || areas[0];
+        activeAreaKey = area.key;
+        var item = area.items.find(function (i) { return i.id === activeProblemId; }) || area.items[0];
+        activeProblemId = item ? item.id : null;
+      }
+
+      function drawCurve(fromEl, toEl, className) {
+        if (!fromEl || !toEl || !boardEl || !svgEl) return;
+        var boardRect = boardEl.getBoundingClientRect();
+        var r1 = fromEl.getBoundingClientRect();
+        var r2 = toEl.getBoundingClientRect();
+        var x1 = r1.right - boardRect.left;
+        var y1 = r1.top + r1.height / 2 - boardRect.top;
+        var x2 = r2.left - boardRect.left;
+        var y2 = r2.top + r2.height / 2 - boardRect.top;
+        var dx = Math.max(24, (x2 - x1) * 0.5);
+        var d = 'M ' + x1 + ' ' + y1 + ' C ' + (x1 + dx) + ' ' + y1 + ', ' + (x2 - dx) + ' ' + y2 + ', ' + x2 + ' ' + y2;
+        var path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+        path.setAttribute('d', d);
+        path.setAttribute('class', className);
+        svgEl.appendChild(path);
+      }
+
+      function drawLines() {
+        if (!boardEl || !svgEl) return;
+        svgEl.innerHTML = '';
+        if (window.innerWidth < 860) return;
+
+        var rect = boardEl.getBoundingClientRect();
+        svgEl.setAttribute('viewBox', '0 0 ' + rect.width + ' ' + rect.height);
+
+        var activeAreaBtn = areaListEl.querySelector('.map-node.is-active');
+        var activeProblemBtn = problemListEl.querySelector('.map-node.is-active');
+        var noteLink = noteCardEl.querySelector('.map-note-card');
+        var relatedLinks = relatedListEl.querySelectorAll('.map-related-card');
+
+        drawCurve(activeAreaBtn, activeProblemBtn, 'map-curve map-curve-solid');
+        drawCurve(activeProblemBtn, noteLink, 'map-curve map-curve-solid');
+        relatedLinks.forEach(function (rel) {
+          drawCurve(noteLink, rel, 'map-curve map-curve-dashed');
+        });
+      }
+
+      function renderDesktop(areas) {
+        if (areas.length === 0) {
+          areaListEl.innerHTML = '';
+          problemListEl.innerHTML = '<div class="map-empty">No matching problems found.</div>';
+          noteCardEl.innerHTML = '';
+          relatedListEl.innerHTML = '';
+          svgEl.innerHTML = '';
+          return;
+        }
+
+        var currentArea = areas.find(function (a) { return a.key === activeAreaKey; }) || areas[0];
+        var currentItem = currentArea.items.find(function (i) { return i.id === activeProblemId; }) || currentArea.items[0];
+
+        areaListEl.innerHTML = areas
+          .map(function (a) {
+            var isActive = a.key === currentArea.key;
+            return (
+              '<button type="button" class="map-node' + (isActive ? ' is-active' : '') + '" data-area="' + escapeHtml(a.key) + '">' +
+              '<span>' + escapeHtml(a.label) + '</span>' +
+              '</button>'
+            );
+          })
+          .join('');
+
+        problemListEl.innerHTML = currentArea.items
+          .map(function (item) {
+            var isActive = item.id === currentItem.id;
+            return (
+              '<button type="button" class="map-node' + (isActive ? ' is-active' : '') + '" data-problem="' + escapeHtml(item.id) + '">' +
+              '<span>' + escapeHtml(item.problem) + '</span>' +
+              '</button>'
+            );
+          })
+          .join('');
+
+        noteCardEl.innerHTML =
+          '<a href="' + escapeHtml(currentItem.note.url) + '" class="map-note-card">' +
+          '<div class="map-note-title">' + escapeHtml(currentItem.note.title) + '</div>' +
+          '<div class="map-note-summary">' + escapeHtml(currentItem.note.summary) + '</div>' +
+          '<div class="map-note-cta">Open note →</div>' +
+          '</a>';
+
+        if (currentItem.related.length === 0) {
+          relatedListEl.innerHTML = '<div class="map-empty">No related notes linked yet.</div>';
+        } else {
+          relatedListEl.innerHTML = currentItem.related
+            .map(function (rel) {
+              return (
+                '<a href="' + escapeHtml(rel.url) + '" class="map-related-card">' +
+                '<span class="map-related-title">' + escapeHtml(rel.title) + '</span>' +
+                '</a>'
+              );
+            })
+            .join('');
+        }
+
+        requestAnimationFrame(drawLines);
+      }
+
+      function renderMobile(areas) {
+        if (!accordionEl) return;
+        if (areas.length === 0) {
+          accordionEl.innerHTML = '<div class="map-empty">No matching problems found.</div>';
+          return;
+        }
+
+        accordionEl.innerHTML = areas
+          .map(function (area) {
+            var isAreaOpen = area.key === activeAreaKey;
+            var problemsHtml = area.items
+              .map(function (item) {
+                var isItemOpen = item.id === activeProblemId;
+                var relHtml =
+                  item.related.length > 0
+                    ? '<div class="map-acc-related">' +
+                      '<div class="map-acc-sub">CONNECTS TO</div>' +
+                      item.related
+                        .map(function (r) {
+                          return '<a href="' + escapeHtml(r.url) + '" class="map-related-card">' + escapeHtml(r.title) + '</a>';
+                        })
+                        .join('') +
+                      '</div>'
+                    : '';
+
+                return (
+                  '<div class="map-acc-problem' + (isItemOpen ? ' is-open' : '') + '">' +
+                  '<button type="button" class="map-acc-problem-btn" data-acc-problem="' + escapeHtml(item.id) + '" data-acc-area="' + escapeHtml(area.key) + '">' +
+                  '<span>' + escapeHtml(item.problem) + '</span>' +
+                  '<span aria-hidden="true">' + (isItemOpen ? '−' : '+') + '</span>' +
+                  '</button>' +
+                  (isItemOpen
+                    ? '<div class="map-acc-body">' +
+                      '<a href="' + escapeHtml(item.note.url) + '" class="map-note-card">' +
+                      '<div class="map-note-title">' + escapeHtml(item.note.title) + '</div>' +
+                      '<div class="map-note-summary">' + escapeHtml(item.note.summary) + '</div>' +
+                      '<div class="map-note-cta">Open note →</div>' +
+                      '</a>' +
+                      relHtml +
+                      '</div>'
+                    : '') +
+                  '</div>'
+                );
+              })
+              .join('');
+
+            return (
+              '<div class="map-acc-area' + (isAreaOpen ? ' is-open' : '') + '">' +
+              '<button type="button" class="map-acc-area-btn" data-acc-area-toggle="' + escapeHtml(area.key) + '">' +
+              '<span>' + escapeHtml(area.label) + '</span>' +
+              '<span class="map-acc-count">' + area.items.length + '</span>' +
+              '</button>' +
+              (isAreaOpen ? '<div class="map-acc-problems">' + problemsHtml + '</div>' : '') +
+              '</div>'
+            );
+          })
+          .join('');
+      }
+
+      function renderAll() {
+        var areas = getFilteredAreas();
+        ensureValidSelection(areas);
+        renderDesktop(areas);
+        renderMobile(areas);
+      }
+
+      boardEl.addEventListener('click', function (e) {
+        var target = e.target.closest('button');
+        if (!target) return;
+        var areaAttr = target.getAttribute('data-area');
+        var probAttr = target.getAttribute('data-problem');
+        if (areaAttr) {
+          activeAreaKey = areaAttr;
+          var areas = getFilteredAreas();
+          var found = areas.find(function (a) { return a.key === activeAreaKey; });
+          activeProblemId = found && found.items[0] ? found.items[0].id : null;
+          renderAll();
+        } else if (probAttr) {
+          activeProblemId = probAttr;
+          renderAll();
+        }
+      });
+
+      if (accordionEl) {
+        accordionEl.addEventListener('click', function (e) {
+          var target = e.target.closest('button');
+          if (!target) return;
+          var areaToggle = target.getAttribute('data-acc-area-toggle');
+          var probToggle = target.getAttribute('data-acc-problem');
+          if (areaToggle) {
+            activeAreaKey = areaToggle;
+            var areas = getFilteredAreas();
+            var found = areas.find(function (a) { return a.key === activeAreaKey; });
+            activeProblemId = found && found.items[0] ? found.items[0].id : null;
+            renderAll();
+          } else if (probToggle) {
+            activeAreaKey = target.getAttribute('data-acc-area') || activeAreaKey;
+            activeProblemId = probToggle;
+            renderAll();
+          }
+        });
+      }
+
+      if (filterInput) {
+        filterInput.addEventListener('input', function () {
+          filterQuery = filterInput.value;
+          renderAll();
+        });
+      }
+
+      window.addEventListener('resize', function () {
+        requestAnimationFrame(drawLines);
+      });
+
+      renderAll();
+    })();
+  </script>
+</BaseLayout>

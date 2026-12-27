@@ -9,6 +9,14 @@ level: beginner
 tags: [javascript, react, fetch, http, json, async, debugging]
 order: 1
 status: published
+area: frontend
+problems:
+  - "fetch gives Response, not data"
+  - "400 error doesn't go to catch"
+  - "res.json() on plain text crashes"
+related:
+  - "frontend/javascript/promises-and-async-await"
+  - "backend/aspnet-core/cors"
 ---
 
 # JavaScript Fetch API: Understanding the Response Object and Reading JSON

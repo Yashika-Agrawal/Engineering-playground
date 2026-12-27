@@ -6,6 +6,12 @@ level: intermediate
 tags: [docker, networking, ports]
 order: 6
 status: published
+area: deploy
+problems:
+  - "Container can't reach localhost or another container"
+  - "Connection refused between Docker services"
+related:
+  - "devops/docker-and-reverse-proxy/duckdns-caddy-and-ssl"
 ---
 
 # Docker Networking, Port Mapping & Docker Compose

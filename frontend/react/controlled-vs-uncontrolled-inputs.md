@@ -9,6 +9,14 @@ level: beginner
 tags: [react, forms, events, usestate, dom]
 order: 2
 status: published
+area: frontend
+problems:
+  - "Input value is frozen or not typing"
+  - "What is e.target.value"
+  - "One state object for multiple inputs"
+related:
+  - "frontend/react/form-validation-and-submit"
+  - "frontend/react/fetching-data-and-state"
 ---
 
 # Controlled vs Uncontrolled Inputs (and What `e.target.value` Means)

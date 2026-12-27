@@ -53,6 +53,9 @@ export function createFrontmatterSchema(domainKeys) {
     tags: z.array(z.string()).default([]),
     order: z.number().finite().optional(),
     status: z.enum(['published', 'draft']),
+    area: z.enum(['frontend', 'backend', 'data', 'deploy']).optional(),
+    problems: z.array(z.string().trim().min(1)).optional(),
+    related: z.array(z.string().trim().min(1)).optional(),
     paths: z
       .array(
         z.object({

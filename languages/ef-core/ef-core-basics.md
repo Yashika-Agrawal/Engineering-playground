@@ -10,6 +10,13 @@ kind: stack
 paths: 
   - name: build-railrush
     step: 9
+area: data
+problems:
+  - "DbSet LINQ query not running or returning stale data"
+  - "How EF Core translates C# to SQL"
+related:
+  - "languages/ef-core/ef-core-migrations"
+  - "backend/how-an-api-is-built/getting-db-in-controller"
 ---
 
 # Entity Framework Core (EF Core) — Problem-First Guide

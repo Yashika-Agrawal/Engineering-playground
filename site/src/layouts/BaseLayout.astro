@@ -78,6 +78,7 @@ const {
         </button>
 
         <div class="topbar-right">
+          <a href={withBase('/map/')} class="topbar-map-link">Problem Map</a>
           <span class="streak-chip" id="streak-chip">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
               <path d="M12 2c.3 3.2-1.8 5.2-1.8 7.8 0 1.4 1.1 2.4 2.4 2.4 1.6 0 2.6-1.4 2.6-3.1 0-1-.3-2-.8-2.8 2.8 1.4 4.6 4.1 4.6 7.2 0 4.4-3.1 7.5-7 7.5s-7-3.1-7-7.2c0-4.2 3.2-8.2 7-11.8z" />
@@ -101,7 +102,235 @@ const {
 
     <div class="sidebar-backdrop" id="sidebar-backdrop"></div>
 
+    <div
+      class="search-modal-backdrop"
+      id="search-modal"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Search notes"
+      hidden
+    >
+      <div class="search-modal-panel">
+        <div class="search-modal-header">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+            <circle cx="11" cy="11" r="8" />
+            <path d="m21 21-4.3-4.3" />
+          </svg>
+          <input
+            type="search"
+            id="search-input"
+            class="search-modal-input"
+            placeholder="Search concepts, tags, or problems..."
+            autocomplete="off"
+            aria-autocomplete="list"
+            aria-controls="search-results"
+          />
+          <button type="button" class="search-modal-esc" id="search-close" aria-label="Close search">
+            Esc
+          </button>
+        </div>
+        <div class="search-modal-results" id="search-results" role="listbox"></div>
+        <div class="search-modal-footer">
+          <span><kbd>↑</kbd> <kbd>↓</kbd> navigate</span>
+          <span><kbd>Enter</kbd> open</span>
+          <span><kbd>Esc</kbd> close</span>
+        </div>
+      </div>
+    </div>
+
     <slot />
+
+    <script is:inline define:vars={{ searchIndexUrl: withBase('/search-index.json') }}>
+      (function () {
+        var trigger = document.getElementById('search-trigger');
+        var modal = document.getElementById('search-modal');
+        var input = document.getElementById('search-input');
+        var resultsEl = document.getElementById('search-results');
+        var closeBtn = document.getElementById('search-close');
+        if (!modal || !input || !resultsEl) return;
+
+        var cachedNotes = null;
+        var activeIndex = -1;
+        var currentMatches = [];
+
+        function escapeHtml(str) {
+          return String(str)
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;');
+        }
+
+        function loadIndex() {
+          if (cachedNotes) return Promise.resolve(cachedNotes);
+          return fetch(searchIndexUrl)
+            .then(function (r) { return r.json(); })
+            .then(function (data) {
+              cachedNotes = Array.isArray(data) ? data : [];
+              return cachedNotes;
+            })
+            .catch(function () {
+              return [];
+            });
+        }
+
+        function scoreNote(note, tokens) {
+          var title = (note.title || '').toLowerCase();
+          var summary = (note.summary || '').toLowerCase();
+          var tags = (note.tags || []).join(' ').toLowerCase();
+          var problems = (note.problems || []).join(' ').toLowerCase();
+          var haystack = title + ' ' + problems + ' ' + tags + ' ' + summary;
+
+          for (var i = 0; i < tokens.length; i++) {
+            if (haystack.indexOf(tokens[i]) === -1) return -1;
+          }
+
+          var score = 0;
+          for (var j = 0; j < tokens.length; j++) {
+            var t = tokens[j];
+            if (title.indexOf(t) !== -1) score += 10;
+            if (problems.indexOf(t) !== -1) score += 8;
+            if (tags.indexOf(t) !== -1) score += 5;
+            if (summary.indexOf(t) !== -1) score += 2;
+          }
+          return score;
+        }
+
+        function renderResults(query) {
+          if (!cachedNotes) {
+            resultsEl.innerHTML = '<div class="search-empty">Loading notes...</div>';
+            return;
+          }
+
+          var q = query.trim().toLowerCase();
+          var tokens = q ? q.split(/\s+/).filter(Boolean) : [];
+
+          if (tokens.length === 0) {
+            currentMatches = cachedNotes.slice(0, 8);
+          } else {
+            currentMatches = cachedNotes
+              .map(function (n) { return { note: n, score: scoreNote(n, tokens) }; })
+              .filter(function (x) { return x.score >= 0; })
+              .sort(function (a, b) { return b.score - a.score; })
+              .slice(0, 12)
+              .map(function (x) { return x.note; });
+          }
+
+          if (currentMatches.length === 0) {
+            activeIndex = -1;
+            resultsEl.innerHTML = '<div class="search-empty">No matching notes found.</div>';
+            return;
+          }
+
+          activeIndex = 0;
+          resultsEl.innerHTML = currentMatches
+            .map(function (note, idx) {
+              var problemHint =
+                note.problems && note.problems.length > 0
+                  ? '<div class="search-item-problem">' + escapeHtml(note.problems[0]) + '</div>'
+                  : '';
+              var tagsHtml =
+                note.tags && note.tags.length > 0
+                  ? '<div class="search-item-tags">' +
+                    note.tags.slice(0, 3).map(function (t) { return '<span>' + escapeHtml(t) + '</span>'; }).join('') +
+                    '</div>'
+                  : '';
+              return (
+                '<a href="' + escapeHtml(note.url) + '" class="search-item' +
+                (idx === 0 ? ' is-active' : '') +
+                '" role="option" aria-selected="' + (idx === 0 ? 'true' : 'false') + '" data-index="' + idx + '">' +
+                '<div class="search-item-top">' +
+                '<span class="search-item-title">' + escapeHtml(note.title) + '</span>' +
+                '<span class="search-item-domain">' + escapeHtml(note.domain) + '</span>' +
+                '</div>' +
+                problemHint +
+                '<div class="search-item-summary">' + escapeHtml(note.summary) + '</div>' +
+                tagsHtml +
+                '</a>'
+              );
+            })
+            .join('');
+        }
+
+        function setActive(nextIdx) {
+          if (currentMatches.length === 0) return;
+          if (nextIdx < 0) nextIdx = currentMatches.length - 1;
+          if (nextIdx >= currentMatches.length) nextIdx = 0;
+          activeIndex = nextIdx;
+          var items = resultsEl.querySelectorAll('.search-item');
+          items.forEach(function (el, idx) {
+            var active = idx === activeIndex;
+            el.classList.toggle('is-active', active);
+            el.setAttribute('aria-selected', active ? 'true' : 'false');
+            if (active) el.scrollIntoView({ block: 'nearest' });
+          });
+        }
+
+        function openSearch() {
+          modal.hidden = false;
+          document.body.style.overflow = 'hidden';
+          input.focus();
+          input.select();
+          if (!cachedNotes) {
+            renderResults(input.value);
+            loadIndex().then(function () {
+              renderResults(input.value);
+            });
+          } else {
+            renderResults(input.value);
+          }
+        }
+
+        function closeSearch() {
+          modal.hidden = true;
+          document.body.style.overflow = '';
+          if (trigger) trigger.focus();
+        }
+
+        if (trigger) {
+          trigger.addEventListener('click', openSearch);
+        }
+        if (closeBtn) {
+          closeBtn.addEventListener('click', closeSearch);
+        }
+        modal.addEventListener('click', function (e) {
+          if (e.target === modal) closeSearch();
+        });
+
+        input.addEventListener('input', function () {
+          renderResults(input.value);
+        });
+
+        input.addEventListener('keydown', function (e) {
+          if (e.key === 'ArrowDown') {
+            e.preventDefault();
+            setActive(activeIndex + 1);
+          } else if (e.key === 'ArrowUp') {
+            e.preventDefault();
+            setActive(activeIndex - 1);
+          } else if (e.key === 'Enter') {
+            if (activeIndex >= 0 && currentMatches[activeIndex]) {
+              e.preventDefault();
+              window.location.href = currentMatches[activeIndex].url;
+            }
+          } else if (e.key === 'Escape') {
+            e.preventDefault();
+            closeSearch();
+          }
+        });
+
+        document.addEventListener('keydown', function (e) {
+          if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+            e.preventDefault();
+            if (modal.hidden) openSearch();
+            else closeSearch();
+          } else if (e.key === 'Escape' && !modal.hidden) {
+            e.preventDefault();
+            closeSearch();
+          }
+        });
+      })();
+    </script>
 
     <script is:inline>
       (function () {

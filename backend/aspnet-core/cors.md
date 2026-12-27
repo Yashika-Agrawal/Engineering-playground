@@ -9,6 +9,13 @@ level: beginner
 tags: [aspnet-core, cors, http, security]
 order: 5
 status: published
+area: frontend
+problems:
+  - "Browser blocks my API call"
+  - "CORS policy: No 'Access-Control-Allow-Origin' header"
+related:
+  - "frontend/react/fetching-data-and-state"
+  - "devops/docker-and-reverse-proxy/duckdns-caddy-and-ssl"
 ---
 
 # CORS (Cross-Origin Resource Sharing)

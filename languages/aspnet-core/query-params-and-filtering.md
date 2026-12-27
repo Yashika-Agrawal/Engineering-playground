@@ -10,6 +10,13 @@ kind: stack
 paths: 
   - name: build-railrush
     step: 13
+area: backend
+problems:
+  - "Query parameter is always null in controller"
+  - "Case-sensitive filter misses lowercase input"
+related:
+  - "languages/aspnet-core/controllers-and-routing"
+  - "languages/ef-core/ef-core-basics"
 ---
 
 # Query Parameters & Filtering with EF Core

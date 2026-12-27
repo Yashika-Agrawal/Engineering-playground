@@ -10,6 +10,13 @@ kind: stack
 paths: 
   - name: build-railrush
     step: 4
+area: backend
+problems:
+  - "How to return 400 BadRequest vs 200 Ok"
+  - "Returning JSON vs plain text error from API"
+related:
+  - "languages/aspnet-core/controllers-and-routing"
+  - "frontend/react/fetching-data-and-state"
 ---
 
 # Action Results & HTTP Responses (`IActionResult`)

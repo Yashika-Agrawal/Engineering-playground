@@ -10,6 +10,13 @@ kind: concept
 paths: 
   - name: build-railrush
     step: 5
+area: backend
+problems:
+  - "How to query Postgres inside an ASP.NET controller"
+  - "Injecting AppDbContext into a controller"
+related:
+  - "languages/ef-core/ef-core-basics"
+  - "languages/aspnet-core/controllers-and-routing"
 ---
 
 # Connecting a Controller to the Database

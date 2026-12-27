@@ -9,6 +9,12 @@ level: beginner
 tags: [javascript, promises, async, await, fetch]
 order: 2
 status: published
+area: frontend
+problems:
+  - "I see Promise { <pending> } in console"
+  - "res.text() or fetch() doesn't return value immediately"
+related:
+  - "frontend/react/fetching-data-and-state"
 ---
 
 # JavaScript Promises and `async`/`await`
