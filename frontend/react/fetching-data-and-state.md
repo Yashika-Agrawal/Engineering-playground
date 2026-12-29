@@ -164,3 +164,17 @@ Calling `setItems(data)` saves the array across renders and tells React to re-ru
   <div key={item.id}>{item.name}</div>
 ))}
 ```
+
+### Gotcha: Initializing Object State with `{}` vs `null`
+
+When storing a single fetched object (like a confirmation or profile) to conditionally render UI later, do **not** initialize state to an empty object `{}`:
+
+```tsx
+// Bug: Boolean({}) is true, so `if (result)` runs immediately on first render
+const [result, setResult] = useState({});
+
+// Fix: initialize to null so `if (result)` stays false until data arrives
+const [result, setResult] = useState<Result | null>(null);
+```
+
+In JavaScript, **every object—even an empty `{}`—is truthy**. Using `null` explicitly represents "no data yet" and lets TypeScript know you must check `result` before reading its properties.
