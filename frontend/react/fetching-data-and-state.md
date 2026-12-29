@@ -45,6 +45,24 @@ Nothing is broken here. To understand why, it helps to separate the **HTTP envel
 
 HTTP arrives in two phases: the server sends the **status and headers** first, and the **body bytes** stream in afterward. `fetch()` resolves as soon as the headers arrive, and because a URL might return JSON, plain text, HTML, or an image, `fetch()` leaves it to you to decide how to read the body.
 
+### One `fetch()` Function for All HTTP Methods
+
+The browser Fetch API has **only `fetch(url, options?)`**—there is no separate `get()`, `post()`, or `delete()` function.
+
+- **`options` is optional.** When you omit it (`fetch(url)`), the request defaults to **`GET`**.
+- **For `POST` (or `PUT` / `PATCH` / `DELETE`),** pass an options object as the second argument:
+
+```javascript
+const response = await fetch(url, {
+  method: 'POST',
+  headers: { 'Content-Type': 'application/json' },
+  body: JSON.stringify(payload),
+});
+```
+
+- **`Content-Type: application/json`** tells the server the body is JSON so it knows how to parse it.
+- **`JSON.stringify(payload)`** converts a JavaScript object into a JSON string because HTTP sends text/bytes, not live objects.
+
 ---
 
 ## 2. Understanding `Response` Properties
