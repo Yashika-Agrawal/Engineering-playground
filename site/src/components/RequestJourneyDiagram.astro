@@ -1,0 +1,351 @@
+---
+import journeyData from '../data/request-journey.json';
+import { displayTitle, sortNotes, type EnrichedNote } from '../lib/notes';
+
+interface Props {
+  notes: EnrichedNote[];
+}
+
+interface RawGroup {
+  title: string;
+  topics?: string[];
+  slugs?: string[];
+}
+
+interface RawCoreBlock {
+  id: string;
+  step: string;
+  title: string;
+  subtitle: string;
+  description: string;
+  groups: RawGroup[];
+}
+
+interface RawHop {
+  id: string;
+  afterBlock: string;
+  label: string;
+  subtitle: string;
+  title: string;
+  description: string;
+  groups: RawGroup[];
+}
+
+interface RawSupportingBlock {
+  id: string;
+  badge: string;
+  title: string;
+  subtitle: string;
+  description: string;
+  groups: RawGroup[];
+}
+
+interface ResolvedNote {
+  slug: string;
+  title: string;
+  summary: string;
+  url: string;
+  readTimeMinutes: number;
+}
+
+interface ResolvedGroup {
+  title: string;
+  notes: ResolvedNote[];
+}
+
+interface ResolvedSection {
+  id: string;
+  kind: 'core' | 'hop' | 'supporting';
+  badge: string;
+  title: string;
+  subtitle: string;
+  description: string;
+  noteCount: number;
+  groups: ResolvedGroup[];
+}
+
+const { notes } = Astro.props;
+
+const noteBySlug = new Map(notes.map((n) => [n.slug, n]));
+const notesByTopic = new Map<string, EnrichedNote[]>();
+
+for (const note of notes) {
+  const topicKey = `${note.entry.data.domain}/${note.topicKey}`;
+  if (!notesByTopic.has(topicKey)) notesByTopic.set(topicKey, []);
+  notesByTopic.get(topicKey)!.push(note);
+}
+
+for (const [k, list] of notesByTopic.entries()) {
+  notesByTopic.set(k, sortNotes(list));
+}
+
+function toResolvedNote(n: EnrichedNote): ResolvedNote {
+  return {
+    slug: n.slug,
+    title: displayTitle(n),
+    summary: n.entry.data.why ?? n.entry.data.summary,
+    url: n.url,
+    readTimeMinutes: n.readTimeMinutes,
+  };
+}
+
+function resolveGroups(rawGroups: RawGroup[]): { groups: ResolvedGroup[]; uniqueCount: number } {
+  const seenAll = new Set<string>();
+  const groups: ResolvedGroup[] = [];
+
+  for (const g of rawGroups) {
+    const seenInGroup = new Set<string>();
+    const resolved: ResolvedNote[] = [];
+
+    if (g.slugs) {
+      for (const slug of g.slugs) {
+        const note = noteBySlug.get(slug);
+        if (note && !seenInGroup.has(note.slug)) {
+          seenInGroup.add(note.slug);
+          seenAll.add(note.slug);
+          resolved.push(toResolvedNote(note));
+        }
+      }
+    }
+
+    if (g.topics) {
+      for (const topicKey of g.topics) {
+        const topicNotes = notesByTopic.get(topicKey) ?? [];
+        for (const note of topicNotes) {
+          if (!seenInGroup.has(note.slug)) {
+            seenInGroup.add(note.slug);
+            seenAll.add(note.slug);
+            resolved.push(toResolvedNote(note));
+          }
+        }
+      }
+    }
+
+    if (resolved.length > 0) {
+      groups.push({ title: g.title, notes: resolved });
+    }
+  }
+
+  return { groups, uniqueCount: seenAll.size };
+}
+
+const rawCore = journeyData.coreFlow as RawCoreBlock[];
+const rawHops = journeyData.hops as RawHop[];
+const rawSupporting = journeyData.supportingLayers as RawSupportingBlock[];
+
+const coreBlocks: ResolvedSection[] = rawCore.map((b) => {
+  const { groups, uniqueCount } = resolveGroups(b.groups);
+  return {
+    id: b.id,
+    kind: 'core',
+    badge: `Step ${b.step}`,
+    title: b.title,
+    subtitle: b.subtitle,
+    description: b.description,
+    noteCount: uniqueCount,
+    groups,
+  };
+});
+
+const hopByAfter = new Map<string, ResolvedSection>();
+const hopsResolved: ResolvedSection[] = rawHops.map((h) => {
+  const { groups, uniqueCount } = resolveGroups(h.groups);
+  const section: ResolvedSection = {
+    id: h.id,
+    kind: 'hop',
+    badge: 'Between blocks',
+    title: h.title,
+    subtitle: h.subtitle,
+    description: h.description,
+    noteCount: uniqueCount,
+    groups,
+  };
+  hopByAfter.set(h.afterBlock, { ...section, badge: h.label });
+  return section;
+});
+
+const supportingBlocks: ResolvedSection[] = rawSupporting.map((s) => {
+  const { groups, uniqueCount } = resolveGroups(s.groups);
+  return {
+    id: s.id,
+    kind: 'supporting',
+    badge: s.badge,
+    title: s.title,
+    subtitle: s.subtitle,
+    description: s.description,
+    noteCount: uniqueCount,
+    groups,
+  };
+});
+
+const allSections: ResolvedSection[] = [...coreBlocks, ...hopsResolved, ...supportingBlocks];
+const defaultId = coreBlocks[0]?.id ?? '';
+---
+
+<section class="rj-root" id="request-journey" aria-label="Interactive Request Journey diagram">
+  <div class="rj-canvas">
+    <div class="rj-row-header">
+      <span class="rj-row-label">Core request path</span>
+      <span class="rj-row-hint">Click any block or arrow to inspect its notes</span>
+    </div>
+
+    <div class="rj-core-flow" role="tablist" aria-label="Request journey blocks and transitions">
+      {coreBlocks.map((block, idx) => {
+        const hop = hopByAfter.get(block.id);
+        const stepNum = rawCore[idx]?.step ?? String(idx + 1).padStart(2, '0');
+        return (
+          <>
+            <button
+              type="button"
+              class:list={['rj-block', block.id === defaultId && 'is-active']}
+              role="tab"
+              aria-selected={block.id === defaultId ? 'true' : 'false'}
+              aria-controls={`rj-panel-${block.id}`}
+              data-rj-select={block.id}
+            >
+              <span class="rj-block-top">
+                <span class="rj-step-badge">{stepNum}</span>
+                <span class="rj-count-pill">{block.noteCount} {block.noteCount === 1 ? 'note' : 'notes'}</span>
+              </span>
+              <span class="rj-block-title">{block.title}</span>
+              <span class="rj-block-sub">{block.subtitle}</span>
+            </button>
+
+            {hop && (
+              <div class="rj-connector">
+                <span class="rj-line" aria-hidden="true"></span>
+                <button
+                  type="button"
+                  class="rj-hop"
+                  role="tab"
+                  aria-selected="false"
+                  aria-controls={`rj-panel-${hop.id}`}
+                  data-rj-select={hop.id}
+                  title={hop.title}
+                >
+                  <span class="rj-hop-label">
+                    {hop.badge}
+                    <svg class="rj-hop-arrow" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="M5 12h14" />
+                      <path d="m13 5 7 7-7 7" />
+                    </svg>
+                  </span>
+                  <span class="rj-hop-sub">{hop.subtitle}</span>
+                </button>
+                <span class="rj-line" aria-hidden="true"></span>
+              </div>
+            )}
+          </>
+        );
+      })}
+    </div>
+
+    <div class="rj-divider" aria-hidden="true"></div>
+
+    <div class="rj-row-header">
+      <span class="rj-row-label">Supporting &amp; scaling layers</span>
+      <span class="rj-row-hint">Architecture, deployment, and AI around the core request</span>
+    </div>
+
+    <div class="rj-supporting-row" role="tablist" aria-label="Supporting layers">
+      {supportingBlocks.map((block) => (
+        <button
+          type="button"
+          class="rj-support-card"
+          role="tab"
+          aria-selected="false"
+          aria-controls={`rj-panel-${block.id}`}
+          data-rj-select={block.id}
+        >
+          <span class="rj-block-top">
+            <span class="rj-support-badge">{block.badge}</span>
+            <span class="rj-count-pill">{block.noteCount} {block.noteCount === 1 ? 'note' : 'notes'}</span>
+          </span>
+          <span class="rj-block-title">{block.title}</span>
+          <span class="rj-block-sub">{block.subtitle}</span>
+        </button>
+      ))}
+    </div>
+  </div>
+
+  <div class="rj-panels">
+    {allSections.map((section) => (
+      <div
+        id={`rj-panel-${section.id}`}
+        class="rj-panel"
+        role="tabpanel"
+        data-rj-panel={section.id}
+        hidden={section.id !== defaultId}
+      >
+        <div class="rj-panel-header">
+          <div>
+            <span class="rj-panel-eyebrow">{section.badge} · {section.noteCount} {section.noteCount === 1 ? 'note' : 'notes'}</span>
+            <h2 class="rj-panel-title">{section.title}</h2>
+            <p class="rj-panel-desc">{section.description}</p>
+          </div>
+        </div>
+
+        <div class="rj-groups">
+          {section.groups.map((group) => (
+            <div class="rj-group">
+              <h3 class="rj-group-title">{group.title}</h3>
+              <div class="rj-note-grid">
+                {group.notes.map((note) => (
+                  <a href={note.url} class="rj-note-card">
+                    <span class="rj-note-top">
+                      <span class="rj-note-title">{note.title}</span>
+                      <span class="rj-note-arrow" aria-hidden="true">→</span>
+                    </span>
+                    <span class="rj-note-summary">{note.summary}</span>
+                    <span class="rj-note-meta">{note.readTimeMinutes} min read</span>
+                  </a>
+                ))}
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+    ))}
+  </div>
+</section>
+
+<script is:inline>
+  (function () {
+    var root = document.getElementById('request-journey');
+    if (!root) return;
+
+    var triggers = root.querySelectorAll('[data-rj-select]');
+    var panels = root.querySelectorAll('[data-rj-panel]');
+
+    function selectSection(id, updateHash) {
+      var targetPanel = root.querySelector('[data-rj-panel="' + id + '"]');
+      if (!targetPanel) return;
+
+      triggers.forEach(function (btn) {
+        var active = btn.getAttribute('data-rj-select') === id;
+        btn.classList.toggle('is-active', active);
+        btn.setAttribute('aria-selected', active ? 'true' : 'false');
+      });
+
+      panels.forEach(function (panel) {
+        panel.hidden = panel.getAttribute('data-rj-panel') !== id;
+      });
+
+      if (updateHash && window.history && window.history.replaceState) {
+        window.history.replaceState(null, '', '#' + id);
+      }
+    }
+
+    triggers.forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var id = btn.getAttribute('data-rj-select');
+        if (id) selectSection(id, true);
+      });
+    });
+
+    if (window.location.hash) {
+      var hashId = window.location.hash.slice(1);
+      if (hashId) selectSection(hashId, false);
+    }
+  })();
+</script>

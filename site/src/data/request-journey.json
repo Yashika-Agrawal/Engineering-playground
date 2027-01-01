@@ -1,0 +1,210 @@
+{
+  "coreFlow": [
+    {
+      "id": "browser-frontend",
+      "step": "01",
+      "title": "Browser & Frontend",
+      "subtitle": "React, JS, forms & page load",
+      "description": "Everything running in the user's browser — how pages load, how React manages state and forms, and how JavaScript prepares async work.",
+      "groups": [
+        {
+          "title": "React & UI",
+          "topics": ["frontend/react", "lld/code-organization"]
+        },
+        {
+          "title": "JavaScript Mechanics",
+          "topics": ["frontend/javascript"]
+        },
+        {
+          "title": "Browser & Page Load",
+          "topics": ["networking/web-basics"]
+        }
+      ]
+    },
+    {
+      "id": "network-proxy",
+      "step": "02",
+      "title": "Network & Reverse Proxy",
+      "subtitle": "DNS, TLS/HTTPS & Caddy",
+      "description": "How a request leaves the browser, resolves a domain, negotiates TLS/HTTPS, and passes through a reverse proxy to your application server.",
+      "groups": [
+        {
+          "title": "DNS, Ports & TLS",
+          "slugs": [
+            "devops/fundamentals/networking-and-servers",
+            "networking/security-and-tls/ssl-vs-tls"
+          ]
+        },
+        {
+          "title": "Reverse Proxy & HTTPS Routing",
+          "slugs": [
+            "devops/docker-and-reverse-proxy/duckdns-caddy-and-ssl",
+            "devops/docker-and-reverse-proxy/https-verification-and-proxy-headers",
+            "devops/docker-and-reverse-proxy/docker-compose-and-caddy-setup",
+            "devops/docker-and-reverse-proxy/fullstack-docker-routing-and-env"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "backend-api",
+      "step": "03",
+      "title": "Backend API",
+      "subtitle": "Controllers, routing, CORS & DI",
+      "description": "Inside the backend server — matching URLs to controller actions, binding inputs, enforcing CORS, injecting services, and returning HTTP responses.",
+      "groups": [
+        {
+          "title": "ASP.NET Core Endpoints & Middleware",
+          "topics": ["languages/aspnet-core", "backend/aspnet-core", "backend/how-an-api-is-built"]
+        },
+        {
+          "title": "C# Fundamentals",
+          "topics": ["languages/csharp"]
+        }
+      ]
+    },
+    {
+      "id": "database",
+      "step": "04",
+      "title": "ORM & Database",
+      "subtitle": "EF Core, migrations & SQL",
+      "description": "Mapping application models to relational tables with EF Core, evolving schemas with migrations, and querying data with SQL joins.",
+      "groups": [
+        {
+          "title": "EF Core",
+          "topics": ["languages/ef-core"]
+        },
+        {
+          "title": "SQL",
+          "topics": ["database/sql"]
+        }
+      ]
+    }
+  ],
+  "hops": [
+    {
+      "id": "hop-frontend-network",
+      "afterBlock": "browser-frontend",
+      "label": "API call",
+      "subtitle": "fetch · CORS · HTTPS",
+      "title": "Frontend → Backend: Sending an API Request",
+      "description": "Start here when you have a doubt about calling your backend from the frontend — fetch, Promises, CORS blocks, Content-Type headers, and HTTPS.",
+      "groups": [
+        {
+          "title": "Calling an API from Frontend",
+          "slugs": [
+            "frontend/react/fetching-data-and-state",
+            "frontend/javascript/promises-and-async-await"
+          ]
+        },
+        {
+          "title": "Across the Wire (CORS, Headers, TLS)",
+          "slugs": [
+            "backend/aspnet-core/cors",
+            "networking/web-basics/content-type-and-www",
+            "networking/security-and-tls/ssl-vs-tls"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hop-network-backend",
+      "afterBlock": "network-proxy",
+      "label": "Route & bind",
+      "subtitle": "Proxy · Routes · Params",
+      "title": "Reverse Proxy → Backend: Routing & Binding",
+      "description": "How a proxied HTTP request lands on the right controller action and extracts route, query, and body values.",
+      "groups": [
+        {
+          "title": "Proxy Headers & Cross-Origin",
+          "slugs": [
+            "devops/docker-and-reverse-proxy/https-verification-and-proxy-headers",
+            "backend/aspnet-core/cors"
+          ]
+        },
+        {
+          "title": "Routing & Parameter Binding",
+          "slugs": [
+            "languages/aspnet-core/controllers-and-routing",
+            "languages/aspnet-core/fromroute-fromquery-frombody",
+            "languages/aspnet-core/query-params-and-filtering"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hop-backend-database",
+      "afterBlock": "backend-api",
+      "label": "Query",
+      "subtitle": "DbContext · LINQ",
+      "title": "Backend → Database: Sessions & Queries",
+      "description": "How a controller receives a scoped DbContext, builds LINQ queries, and translates them into SQL.",
+      "groups": [
+        {
+          "title": "Getting a Database Session",
+          "slugs": [
+            "backend/how-an-api-is-built/getting-db-in-controller",
+            "languages/aspnet-core/di-scope-for-startup-seeding"
+          ]
+        },
+        {
+          "title": "ORM & Querying",
+          "slugs": [
+            "languages/ef-core/ef-core-basics",
+            "languages/ef-core/ef-core-migrations",
+            "languages/csharp/linq-query-vs-method-syntax"
+          ]
+        }
+      ]
+    }
+  ],
+  "supportingLayers": [
+    {
+      "id": "scaling-hld",
+      "badge": "HLD",
+      "title": "Scaling & High-Level Design",
+      "subtitle": "CDN, Load Balancer, Cache, Queues & Sharding",
+      "description": "Architecture blocks layered onto the core request path as traffic scales — CDNs, load balancers, stateless tiers, caching, queues, replication, and sharding.",
+      "groups": [
+        {
+          "title": "Scale From Zero to Millions",
+          "topics": ["hld/scale-from-zero-to-millions"]
+        }
+      ]
+    },
+    {
+      "id": "deploy-infra",
+      "badge": "Infra",
+      "title": "Deploy & Infrastructure",
+      "subtitle": "Docker, CI/CD, VMs & Azure",
+      "description": "How code is containerized, built and deployed automatically via CI/CD, hosted on VMs or Azure Web Apps, and secured with Key Vault.",
+      "groups": [
+        {
+          "title": "Docker & Containers",
+          "topics": ["devops/docker-and-reverse-proxy", "azure/container-images"]
+        },
+        {
+          "title": "CI/CD Pipelines",
+          "topics": ["devops/ci-cd"]
+        },
+        {
+          "title": "VMs, Networking & Secrets",
+          "topics": ["devops/fundamentals", "devops/local-lab", "azure/security-and-secrets"]
+        }
+      ]
+    },
+    {
+      "id": "ai-agents",
+      "badge": "AI",
+      "title": "AI & Agents",
+      "subtitle": "AI Fundamentals, Foundry & Agents",
+      "description": "Core AI concepts, Microsoft Foundry setup, and building compound AI agents.",
+      "groups": [
+        {
+          "title": "AI Fundamentals & Foundry",
+          "topics": ["azure/ai-fundamentals-and-foundry"]
+        }
+      ]
+    }
+  ]
+}
