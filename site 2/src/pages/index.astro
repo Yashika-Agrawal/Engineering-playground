@@ -1,0 +1,39 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Sidebar from '../components/Sidebar.astro';
+import RequestJourneyDiagram from '../components/RequestJourneyDiagram.astro';
+import { getPublishedNotes, getSidebarDomains } from '../lib/notes';
+
+const allNotes = await getPublishedNotes();
+const sidebarDomains = getSidebarDomains(allNotes);
+---
+
+<BaseLayout title="Engineering Playground">
+  <div class="page-shell page-shell-home">
+    <Sidebar domains={sidebarDomains} />
+
+    <main class="map-page">
+      <div class="map-head">
+        <div>
+          <h1 class="article-title">How a request travels</h1>
+          <p class="article-lede">Pick a concept to see what it is and what it connects to.</p>
+        </div>
+        <button type="button" class="map-random" id="revise-random">Revise a random concept</button>
+      </div>
+
+      <RequestJourneyDiagram notes={allNotes} />
+    </main>
+  </div>
+</BaseLayout>
+
+<style>
+  .map-page { width: 100%; max-width: 1200px; margin: 0 auto; padding: 32px 24px 64px; }
+  .map-head { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 16px; margin-bottom: 28px; }
+  .map-head h1, .map-head p { margin: 0 0 6px; }
+  .map-random { padding: 10px 16px; border: 1px solid var(--border-strong); border-radius: var(--radius-sm); background: var(--bg-surface); color: var(--text); font-size: 14px; font-weight: 500; }
+  /* The map lists every note, so the sidebar is only needed as the mobile menu. */
+  .page-shell-home { display: block; }
+  @media (min-width: 861px) {
+    .page-shell-home :global(#sidebar), :global(.menu-toggle) { display: none; }
+  }
+</style>

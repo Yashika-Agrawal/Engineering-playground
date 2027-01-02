@@ -1,0 +1,480 @@
+---
+import { render } from 'astro:content';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import Sidebar from '../../components/Sidebar.astro';
+import RightRail from '../../components/RightRail.astro';
+import {
+  displayTitle,
+  getNoteStudyContext,
+  getPathsWithSteps,
+  getPublishedNotes,
+  getSidebarDomains,
+  getStackNotesForConcept,
+  noteUrl,
+  resolveConceptNote,
+  withBase,
+  type EnrichedNote,
+} from '../../lib/notes';
+
+export async function getStaticPaths() {
+  const allNotes = await getPublishedNotes();
+  return allNotes.map((note) => ({
+    params: { slug: note.slug },
+    props: { note, allNotes },
+  }));
+}
+
+interface Props {
+  note: EnrichedNote;
+  allNotes: EnrichedNote[];
+}
+
+const { note, allNotes } = Astro.props;
+const { Content, headings } = await render(note.entry);
+
+const sidebarDomains = getSidebarDomains(allNotes);
+const paths = getPathsWithSteps(allNotes);
+const {
+  domainGroup,
+  topicGroup,
+  lessonNumber,
+  lessonTotal,
+  prev,
+  next,
+  activePath,
+} = getNoteStudyContext(note, sidebarDomains, paths);
+
+const levelLabel =
+  note.entry.data.level.charAt(0).toUpperCase() + note.entry.data.level.slice(1);
+const kind = note.entry.data.kind;
+const kindLabel = kind === 'concept' ? 'Concept' : kind === 'stack' ? 'Stack' : null;
+const conceptNote = kind === 'stack' ? resolveConceptNote(note, allNotes) : null;
+const stackNotes = kind === 'concept' ? getStackNotesForConcept(note, allNotes) : [];
+const nextQuestion = note.entry.data.nextQuestion;
+const quiz = note.entry.data.quiz;
+const letters = ['A', 'B', 'C', 'D', 'E', 'F'];
+---
+
+<BaseLayout
+  title={`${note.entry.data.title} — Engineering Playground`}
+  description={note.entry.data.summary}
+  showProgress={true}
+>
+  <div class="page-shell">
+    <Sidebar
+      domains={sidebarDomains}
+      paths={paths}
+      currentSlug={note.slug}
+      currentDomain={note.entry.data.domain}
+      currentTopic={note.topicKey}
+    />
+
+    <main class="article-column">
+      <article class="article-container" data-note-slug={note.slug}>
+        <nav class="breadcrumb" aria-label="Breadcrumb">
+          {domainGroup ? (
+            <a href={domainGroup.url}>{domainGroup.domain.name}</a>
+          ) : (
+            <span>{note.entry.data.domain}</span>
+          )}
+          <span aria-hidden="true">/</span>
+          {topicGroup ? (
+            <a href={topicGroup.url}>{topicGroup.title}</a>
+          ) : (
+            <span>{note.topicKey}</span>
+          )}
+          <span aria-hidden="true">/</span>
+          <span class="breadcrumb-current">{note.entry.data.title}</span>
+        </nav>
+
+        <a href={`${withBase('/')}#${note.slug}`} class="back-to-map">← See it on the map</a>
+
+        <div class="badge-row">
+          {kindLabel && (
+            <span class={`kind-badge kind-badge--${kind}`}>{kindLabel}</span>
+          )}
+          {topicGroup && (
+            <a href={topicGroup.url} class="lesson-pill">
+              Lesson {lessonNumber} of {lessonTotal} in {topicGroup.title}
+            </a>
+          )}
+          {activePath && (
+            <a href={withBase(`/paths/${activePath.name}/`)} class="path-badge">
+              {activePath.title}, step {activePath.step} of {activePath.total}
+            </a>
+          )}
+        </div>
+
+        <div id="revise-banner" class="revise-banner" hidden role="region" aria-label="Revision reminder">
+          <div class="revise-banner-copy">
+            <span>Time to revise. Try the questions below before reading.</span>
+            <a id="revise-jump-link" href="#recall" class="revise-jump-link">Jump to questions ↓</a>
+          </div>
+          <div class="revise-banner-actions">
+            <button type="button" id="revise-remembered-btn" class="revise-btn revise-btn-primary">I remembered</button>
+            <button type="button" id="revise-forgot-btn" class="revise-btn">I forgot</button>
+          </div>
+        </div>
+
+        <h1 class="article-title">{note.entry.data.title}</h1>
+        <p class="article-lede">{note.entry.data.summary}</p>
+
+        <div class="article-meta">
+          <span class="article-meta-item">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="10" />
+              <polyline points="12 6 12 12 16 14" />
+            </svg>
+            <span>{note.readTimeMinutes} min read</span>
+          </span>
+          <span class="article-meta-item">{levelLabel}</span>
+          {note.hasDiagram && <span class="article-meta-item">Diagram first</span>}
+        </div>
+
+        {note.inShort && (
+          <section class="in-short-box" aria-label="In short">
+            <div class="in-short-label">In short</div>
+            <p class="in-short-text">{note.inShort}</p>
+          </section>
+        )}
+
+        <div class="prose">
+          <Content />
+        </div>
+
+        {conceptNote && (
+          <a href={conceptNote.url} class="relation-card" aria-label="The idea behind this">
+            <div class="relation-card-label">The idea behind this</div>
+            <div class="relation-card-title">{conceptNote.entry.data.title}</div>
+            <div class="relation-card-summary">{conceptNote.entry.data.summary}</div>
+          </a>
+        )}
+
+        {stackNotes.length > 0 && (
+          <section class="relation-card" aria-label="In your stack">
+            <div class="relation-card-label">In your stack</div>
+            <ul class="stack-list">
+              {stackNotes.map((s) => (
+                <li>
+                  <a href={s.url} class="stack-list-link">
+                    <span>{displayTitle(s)}</span>
+                    <span class="stack-list-domain">{s.entry.data.domain}</span>
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+
+        {nextQuestion && next && (
+          <a href={next.url} class="next-question-card" aria-label="What breaks next">
+            <div class="next-question-label">What breaks next</div>
+            <p class="next-question-text">{nextQuestion}</p>
+            <div class="next-question-link">{next.title} →</div>
+          </a>
+        )}
+
+        {quiz && (
+          <section class="quiz-card" data-answer={quiz.answer} aria-label="Check yourself">
+            <div class="quiz-label">Check yourself</div>
+            <p class="quiz-question">{quiz.question}</p>
+            <div class="quiz-options">
+              {quiz.options.map((opt, idx) => (
+                <button
+                  type="button"
+                  class="quiz-option"
+                  data-index={idx}
+                >
+                  <span class="quiz-letter">{letters[idx] ?? idx + 1}</span>
+                  <span>{opt}</span>
+                </button>
+              ))}
+            </div>
+            <p class="quiz-feedback" id="quiz-feedback" aria-live="polite"></p>
+          </section>
+        )}
+
+        <div class="mark-read-row">
+          <button type="button" class="mark-read-btn" id="mark-read-btn" data-read="false">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="20 6 9 17 4 12" />
+            </svg>
+            <span id="mark-read-label">Mark as read</span>
+          </button>
+          <span class="mark-read-hint">
+            Marking this keeps your streak and your path progress.
+          </span>
+        </div>
+
+        {(prev || next) && (
+          <nav class="prev-next-grid" aria-label="Adjacent notes">
+            {prev ? (
+              <a href={prev.url} class="nav-card">
+                <span class="nav-card-label">
+                  {prev.subtitle ? prev.subtitle : '← Previous'}
+                </span>
+                <span class="nav-card-title">{prev.title}</span>
+              </a>
+            ) : (
+              <div></div>
+            )}
+
+            {next ? (
+              <a href={next.url} class="nav-card nav-card--next">
+                <span class="nav-card-label">
+                  {next.subtitle ? next.subtitle : 'Next →'}
+                </span>
+                <span class="nav-card-title">{next.title}</span>
+              </a>
+            ) : (
+              <div></div>
+            )}
+          </nav>
+        )}
+      </article>
+    </main>
+
+    <RightRail headings={headings} slug={note.slug} />
+  </div>
+
+  <script is:inline>
+    (function () {
+      var quizCard = document.querySelector('.quiz-card');
+      if (quizCard) {
+        var correctIdx = Number(quizCard.getAttribute('data-answer'));
+        var options = quizCard.querySelectorAll('.quiz-option');
+        var feedback = document.getElementById('quiz-feedback');
+        options.forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            var idx = Number(btn.getAttribute('data-index'));
+            options.forEach(function (b) {
+              var bIdx = Number(b.getAttribute('data-index'));
+              if (bIdx === correctIdx) {
+                b.setAttribute('data-state', 'correct');
+              } else if (bIdx === idx) {
+                b.setAttribute('data-state', 'wrong');
+              } else {
+                b.removeAttribute('data-state');
+              }
+            });
+            if (feedback) {
+              feedback.textContent = idx === correctIdx ? 'Correct.' : 'Not quite — try another option.';
+            }
+          });
+        });
+      }
+
+      var article = document.querySelector('.article-container');
+      var slug = article ? article.getAttribute('data-note-slug') : '';
+      var readBtn = document.getElementById('mark-read-btn');
+      var readLabel = document.getElementById('mark-read-label');
+      var streakText = document.getElementById('streak-text');
+
+      function getProgress() {
+        try {
+          return JSON.parse(localStorage.getItem('ep-progress') || '{}');
+        } catch (e) {
+          return {};
+        }
+      }
+
+      function saveProgress(data) {
+        try {
+          localStorage.setItem('ep-progress', JSON.stringify(data));
+        } catch (e) {}
+      }
+
+      function todayKey() {
+        return new Date().toISOString().slice(0, 10);
+      }
+
+      function syncReadUi(isRead, streakCount) {
+        if (readBtn && readLabel) {
+          readBtn.setAttribute('data-read', isRead ? 'true' : 'false');
+          readLabel.textContent = isRead ? 'Marked as read' : 'Mark as read';
+        }
+        if (streakText && typeof streakCount === 'number') {
+          streakText.textContent = streakCount + ' day streak';
+        }
+      }
+
+      var INTERVALS = [1, 3, 7, 21];
+
+      function addDays(dateStr, days) {
+        var d = new Date(dateStr + 'T00:00:00Z');
+        d.setUTCDate(d.getUTCDate() + days);
+        return d.toISOString().slice(0, 10);
+      }
+
+      function bumpStreak(curr) {
+        var today = todayKey();
+        if (curr.lastReadDate !== today) {
+          var yesterday = addDays(today, -1);
+          curr.streak = curr.lastReadDate === yesterday ? Number(curr.streak || 0) + 1 : 1;
+          curr.lastReadDate = today;
+        }
+      }
+
+      if (slug) {
+        var progress = getProgress();
+        progress.lastOpened = slug;
+        saveProgress(progress);
+
+        var todayInit = todayKey();
+        var yesterdayInit = addDays(todayInit, -1);
+        var aliveInit = progress.lastReadDate === todayInit || progress.lastReadDate === yesterdayInit;
+        var readList = Array.isArray(progress.read) ? progress.read : [];
+        syncReadUi(readList.indexOf(slug) !== -1, aliveInit ? Number(progress.streak || 0) : 0);
+
+        var reviseBanner = document.getElementById('revise-banner');
+        var jumpLink = document.getElementById('revise-jump-link');
+        var rememberedBtn = document.getElementById('revise-remembered-btn');
+        var forgotBtn = document.getElementById('revise-forgot-btn');
+
+        var recallHeading = null;
+        document.querySelectorAll('.prose h2, .prose h3, .quiz-card').forEach(function (el) {
+          if (recallHeading) return;
+          var txt = (el.textContent || '').toLowerCase();
+          if (
+            txt.indexOf('without looking') !== -1 ||
+            txt.indexOf('check yourself') !== -1 ||
+            txt.indexOf('knowledge check') !== -1 ||
+            el.classList.contains('quiz-card')
+          ) {
+            recallHeading = el;
+          }
+        });
+
+        if (jumpLink) {
+          if (recallHeading) {
+            if (!recallHeading.id) recallHeading.id = 'recall-section';
+            jumpLink.href = '#' + recallHeading.id;
+          } else {
+            jumpLink.hidden = true;
+          }
+        }
+
+        var reviews = progress.reviews && typeof progress.reviews === 'object' ? progress.reviews : {};
+        var rev = reviews[slug];
+        if (reviseBanner && rev && rev.dueDate && rev.dueDate <= todayInit) {
+          reviseBanner.hidden = false;
+        }
+
+        if (rememberedBtn) {
+          rememberedBtn.addEventListener('click', function () {
+            var curr = getProgress();
+            if (!curr.reviews || typeof curr.reviews !== 'object') curr.reviews = {};
+            var curRev = curr.reviews[slug] || { intervalIndex: 0 };
+            var nextIdx = Math.min(Number(curRev.intervalIndex || 0) + 1, INTERVALS.length - 1);
+            curr.reviews[slug] = {
+              intervalIndex: nextIdx,
+              dueDate: addDays(todayKey(), INTERVALS[nextIdx]),
+            };
+            bumpStreak(curr);
+            saveProgress(curr);
+            if (reviseBanner) reviseBanner.hidden = true;
+            syncReadUi(true, Number(curr.streak || 0));
+          });
+        }
+
+        if (forgotBtn) {
+          forgotBtn.addEventListener('click', function () {
+            var curr = getProgress();
+            if (!curr.reviews || typeof curr.reviews !== 'object') curr.reviews = {};
+            curr.reviews[slug] = {
+              intervalIndex: 0,
+              dueDate: addDays(todayKey(), INTERVALS[0]),
+            };
+            bumpStreak(curr);
+            saveProgress(curr);
+            if (reviseBanner) reviseBanner.hidden = true;
+            syncReadUi(true, Number(curr.streak || 0));
+          });
+        }
+
+        if (readBtn) {
+          readBtn.addEventListener('click', function () {
+            var curr = getProgress();
+            var list = Array.isArray(curr.read) ? curr.read : [];
+            if (!curr.reviews || typeof curr.reviews !== 'object') curr.reviews = {};
+            var idx = list.indexOf(slug);
+            var nowRead = false;
+
+            if (idx === -1) {
+              list.push(slug);
+              nowRead = true;
+              if (!curr.reviews[slug]) {
+                curr.reviews[slug] = {
+                  intervalIndex: 0,
+                  dueDate: addDays(todayKey(), INTERVALS[0]),
+                };
+              }
+              bumpStreak(curr);
+            } else {
+              list.splice(idx, 1);
+              delete curr.reviews[slug];
+              nowRead = false;
+            }
+
+            curr.read = list;
+            saveProgress(curr);
+            var t = todayKey();
+            var y = addDays(t, -1);
+            var a = curr.lastReadDate === t || curr.lastReadDate === y;
+            syncReadUi(nowRead, a ? Number(curr.streak || 0) : 0);
+          });
+        }
+      }
+      // Lazy-load Mermaid only when fenced mermaid blocks exist
+      var mermaidPres = document.querySelectorAll('pre[data-language="mermaid"], pre code.language-mermaid');
+      if (mermaidPres.length > 0) {
+        var mermaidSources = [];
+        mermaidPres.forEach(function (el) {
+          var pre = el.tagName === 'PRE' ? el : el.closest('pre');
+          if (!pre || pre.dataset.mermaidProcessed) return;
+          pre.dataset.mermaidProcessed = 'true';
+          var code = pre.textContent || '';
+          var wrapper = document.createElement('div');
+          wrapper.className = 'mermaid-diagram';
+          wrapper.setAttribute('tabindex', '0');
+          wrapper.setAttribute('role', 'button');
+          wrapper.setAttribute('aria-label', 'Zoom diagram');
+          pre.parentNode.replaceChild(wrapper, pre);
+          mermaidSources.push({ wrapper: wrapper, code: code });
+        });
+
+        function renderMermaidDiagrams() {
+          if (!window.mermaid) return;
+          var isDark = document.documentElement.getAttribute('data-theme') !== 'light';
+          window.mermaid.initialize({
+            startOnLoad: false,
+            theme: isDark ? 'dark' : 'default',
+            securityLevel: 'loose',
+          });
+          mermaidSources.forEach(function (item, idx) {
+            var id = 'ep-mermaid-' + idx + '-' + Date.now();
+            window.mermaid.render(id, item.code).then(function (res) {
+              item.wrapper.innerHTML = res.svg;
+            }).catch(function () {
+              item.wrapper.textContent = item.code;
+            });
+          });
+        }
+
+        var script = document.createElement('script');
+        script.src = 'https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js';
+        script.onload = renderMermaidDiagrams;
+        document.head.appendChild(script);
+
+        var observer = new MutationObserver(function (mutations) {
+          mutations.forEach(function (m) {
+            if (m.attributeName === 'data-theme') {
+              renderMermaidDiagrams();
+            }
+          });
+        });
+        observer.observe(document.documentElement, { attributes: true });
+      }
+    })();
+  </script>
+</BaseLayout>

@@ -12,20 +12,28 @@ const sidebarDomains = getSidebarDomains(allNotes);
   <div class="page-shell page-shell-home">
     <Sidebar domains={sidebarDomains} />
 
-    <main class="article-column home-column">
-      <div class="home-container">
-        <div class="home-hero">
-          <h1 class="article-title">Engineering Playground</h1>
-          <p class="article-lede">
-            Follow a request from the browser to the database and back. Click any block—or the arrows between them—to jump straight to the notes for that part of the journey.
-          </p>
-          <p class="home-meta">
-            {allNotes.length} published notes across {sidebarDomains.length} domains. New layers like API Gateway and Auth will slot right into this flow as we study them.
-          </p>
+    <main class="map-page">
+      <div class="map-head">
+        <div>
+          <h1 class="article-title">How a request travels</h1>
+          <p class="article-lede">Pick a concept to see what it is and what it connects to.</p>
         </div>
-
-        <RequestJourneyDiagram notes={allNotes} />
+        <button type="button" class="map-random" id="revise-random">Revise a random concept</button>
       </div>
+
+      <RequestJourneyDiagram notes={allNotes} />
     </main>
   </div>
 </BaseLayout>
+
+<style>
+  .map-page { width: 100%; max-width: 1200px; margin: 0 auto; padding: 32px 24px 64px; }
+  .map-head { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 16px; margin-bottom: 28px; }
+  .map-head h1, .map-head p { margin: 0 0 6px; }
+  .map-random { padding: 10px 16px; border: 1px solid var(--border-strong); border-radius: var(--radius-sm); background: var(--bg-surface); color: var(--text); font-size: 14px; font-weight: 500; }
+  /* The map lists every note, so the sidebar is only needed as the mobile menu. */
+  .page-shell-home { display: block; }
+  @media (min-width: 861px) {
+    .page-shell-home :global(#sidebar), :global(.menu-toggle) { display: none; }
+  }
+</style>

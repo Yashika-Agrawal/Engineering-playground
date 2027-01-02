@@ -1,0 +1,404 @@
+---
+import journeyData from '../data/request-journey.json';
+import { displayTitle, sortNotes, type EnrichedNote } from '../lib/notes';
+
+interface Props {
+  notes: EnrichedNote[];
+}
+
+interface RawGroup {
+  title: string;
+  topics?: string[];
+  slugs?: string[];
+}
+
+interface RawCoreBlock {
+  id: string;
+  step: string;
+  title: string;
+  subtitle: string;
+  description: string;
+  groups: RawGroup[];
+}
+
+interface RawHop {
+  id: string;
+  afterBlock: string;
+  label: string;
+  subtitle: string;
+  title: string;
+  description: string;
+  groups: RawGroup[];
+}
+
+interface RawSupportingBlock {
+  id: string;
+  badge: string;
+  title: string;
+  subtitle: string;
+  description: string;
+  groups: RawGroup[];
+}
+
+interface ResolvedNote {
+  slug: string;
+  title: string;
+  summary: string;
+  url: string;
+  readTimeMinutes: number;
+}
+
+interface ResolvedGroup {
+  title: string;
+  notes: ResolvedNote[];
+}
+
+interface ResolvedSection {
+  id: string;
+  kind: 'core' | 'hop' | 'supporting';
+  badge: string;
+  title: string;
+  subtitle: string;
+  description: string;
+  noteCount: number;
+  groups: ResolvedGroup[];
+}
+
+const { notes } = Astro.props;
+
+const noteBySlug = new Map(notes.map((n) => [n.slug, n]));
+const notesByTopic = new Map<string, EnrichedNote[]>();
+
+for (const note of notes) {
+  const topicKey = `${note.entry.data.domain}/${note.topicKey}`;
+  if (!notesByTopic.has(topicKey)) notesByTopic.set(topicKey, []);
+  notesByTopic.get(topicKey)!.push(note);
+}
+
+for (const [k, list] of notesByTopic.entries()) {
+  notesByTopic.set(k, sortNotes(list));
+}
+
+function toResolvedNote(n: EnrichedNote): ResolvedNote {
+  return {
+    slug: n.slug,
+    title: displayTitle(n),
+    summary: n.entry.data.why ?? n.entry.data.summary,
+    url: n.url,
+    readTimeMinutes: n.readTimeMinutes,
+  };
+}
+
+function resolveGroups(rawGroups: RawGroup[]): { groups: ResolvedGroup[]; uniqueCount: number } {
+  const seenAll = new Set<string>();
+  const groups: ResolvedGroup[] = [];
+
+  for (const g of rawGroups) {
+    const seenInGroup = new Set<string>();
+    const resolved: ResolvedNote[] = [];
+
+    if (g.slugs) {
+      for (const slug of g.slugs) {
+        const note = noteBySlug.get(slug);
+        if (note && !seenInGroup.has(note.slug)) {
+          seenInGroup.add(note.slug);
+          seenAll.add(note.slug);
+          resolved.push(toResolvedNote(note));
+        }
+      }
+    }
+
+    if (g.topics) {
+      for (const topicKey of g.topics) {
+        const topicNotes = notesByTopic.get(topicKey) ?? [];
+        for (const note of topicNotes) {
+          if (!seenInGroup.has(note.slug)) {
+            seenInGroup.add(note.slug);
+            seenAll.add(note.slug);
+            resolved.push(toResolvedNote(note));
+          }
+        }
+      }
+    }
+
+    if (resolved.length > 0) {
+      groups.push({ title: g.title, notes: resolved });
+    }
+  }
+
+  return { groups, uniqueCount: seenAll.size };
+}
+
+const rawCore = journeyData.coreFlow as RawCoreBlock[];
+const rawHops = journeyData.hops as RawHop[];
+const rawSupporting = journeyData.supportingLayers as RawSupportingBlock[];
+
+const coreBlocks: ResolvedSection[] = rawCore.map((b) => {
+  const { groups, uniqueCount } = resolveGroups(b.groups);
+  return {
+    id: b.id,
+    kind: 'core',
+    badge: `Step ${b.step}`,
+    title: b.title,
+    subtitle: b.subtitle,
+    description: b.description,
+    noteCount: uniqueCount,
+    groups,
+  };
+});
+
+const hopByAfter = new Map<string, ResolvedSection>();
+const hopsResolved: ResolvedSection[] = rawHops.map((h) => {
+  const { groups, uniqueCount } = resolveGroups(h.groups);
+  const section: ResolvedSection = {
+    id: h.id,
+    kind: 'hop',
+    badge: 'Between blocks',
+    title: h.title,
+    subtitle: h.subtitle,
+    description: h.description,
+    noteCount: uniqueCount,
+    groups,
+  };
+  hopByAfter.set(h.afterBlock, { ...section, badge: h.label });
+  return section;
+});
+
+const supportingBlocks: ResolvedSection[] = rawSupporting.map((s) => {
+  const { groups, uniqueCount } = resolveGroups(s.groups);
+  return {
+    id: s.id,
+    kind: 'supporting',
+    badge: s.badge,
+    title: s.title,
+    subtitle: s.subtitle,
+    description: s.description,
+    noteCount: uniqueCount,
+    groups,
+  };
+});
+
+
+// Notes that no block lists still get a place, so nothing drops off the map.
+const mapped = new Set(
+  [...coreBlocks, ...hopsResolved, ...supportingBlocks].flatMap((s) => s.groups.flatMap((g) => g.notes.map((n) => n.slug)))
+);
+const unmapped = sortNotes(notes.filter((n) => !mapped.has(n.slug))).map(toResolvedNote);
+
+// "Connects to": the note's own `related` list, otherwise its neighbours in the same topic.
+function relatedSlugs(n: EnrichedNote): string[] {
+  const listed = (n.entry.data.related ?? [])
+    .map((ref) => ref.replace(/\.md$/i, ''))
+    .map((ref) => notes.find((o) => o.slug === ref || o.slug.endsWith(`/${ref}`))?.slug)
+    .filter((slug): slug is string => Boolean(slug));
+  if (listed.length) return listed;
+  const peers = notesByTopic.get(`${n.entry.data.domain}/${n.topicKey}`) ?? [];
+  const i = peers.findIndex((o) => o.slug === n.slug);
+  return [peers[i - 1], peers[i + 1]].filter(Boolean).map((o) => o.slug);
+}
+
+const info = Object.fromEntries(
+  notes.map((n) => [n.slug, { title: displayTitle(n), summary: n.entry.data.summary, url: n.url, related: relatedSlugs(n) }])
+);
+const hopInfo = Object.fromEntries(
+  hopsResolved.map((h) => [h.id, { title: h.title, summary: h.description, slugs: h.groups.flatMap((g) => g.notes.map((n) => n.slug)) }])
+);
+const data = JSON.stringify({ notes: info, hops: hopInfo }).replace(/</g, '\\u003c');
+---
+
+<section class="map" id="request-journey" aria-label="Concept map of a request">
+  <div class="flow">
+    {coreBlocks.map((block, idx) => {
+      const hop = rawHops.find((h) => h.afterBlock === block.id);
+      return (
+        <>
+          <div class="station">
+            <h2 class="station-title"><span class="num">{idx + 1}</span>{block.title}</h2>
+            {block.groups.map((group) => (
+              <div class="group">
+                <h3>{group.title}</h3>
+                {group.notes.map((n) => <a class="concept" href={n.url} data-note={n.slug}>{n.title}</a>)}
+              </div>
+            ))}
+          </div>
+          {hop && (
+            <button type="button" class="arrow" data-hop={hop.id} aria-pressed="false" title={hop.title}>
+              <span>{hop.label}</span>
+              <svg viewBox="0 0 64 12" width="64" height="12" aria-hidden="true">
+                <path d="M0 6H60M53 1L61 6L53 11" fill="none" stroke="currentColor" stroke-width="2" />
+              </svg>
+            </button>
+          )}
+        </>
+      );
+    })}
+  </div>
+
+  <div class="return"><span>The response travels back the same way</span></div>
+
+  <h2 class="around-title">Around the request</h2>
+  <div class="around">
+    {supportingBlocks.map((block) => (
+      <div class="band">
+        <h3 class="band-title">{block.title}</h3>
+        <p class="band-sub">{block.subtitle}</p>
+        {block.groups.map((group) => (
+          <details>
+            <summary>{group.title} <span>{group.notes.length}</span></summary>
+            {group.notes.map((n) => <a class="concept" href={n.url} data-note={n.slug}>{n.title}</a>)}
+          </details>
+        ))}
+      </div>
+    ))}
+  </div>
+
+  {unmapped.length > 0 && (
+    <div class="band">
+      <h3 class="band-title">Not on the map yet</h3>
+      {unmapped.map((n) => <a class="concept" href={n.url} data-note={n.slug}>{n.title}</a>)}
+    </div>
+  )}
+
+  <div class="preview" id="map-preview" hidden>
+    <div class="preview-copy" aria-live="polite">
+      <h2 id="preview-title"></h2>
+      <p id="preview-summary"></p>
+      <div class="links" id="preview-links"></div>
+    </div>
+    <a class="open" id="preview-open" href="#">Open note →</a>
+    <button type="button" class="close" id="preview-close" aria-label="Close preview">×</button>
+  </div>
+
+  <script type="application/json" id="map-data" set:html={data}></script>
+</section>
+
+<script is:inline>
+  (function () {
+    var root = document.getElementById('request-journey');
+    if (!root) return;
+    var data = JSON.parse(document.getElementById('map-data').textContent);
+    var panel = document.getElementById('map-preview');
+    var title = document.getElementById('preview-title');
+    var summary = document.getElementById('preview-summary');
+    var links = document.getElementById('preview-links');
+    var open = document.getElementById('preview-open');
+    var concepts = root.querySelectorAll('[data-note]');
+    var arrows = root.querySelectorAll('[data-hop]');
+
+    function paint(selected, related, hop) {
+      concepts.forEach(function (el) {
+        var slug = el.getAttribute('data-note');
+        el.classList.toggle('is-selected', slug === selected);
+        el.classList.toggle('is-related', related.indexOf(slug) !== -1);
+        if (slug === selected || related.indexOf(slug) !== -1) {
+          var group = el.closest('details');
+          if (group) group.open = true;
+        }
+      });
+      arrows.forEach(function (el) {
+        el.setAttribute('aria-pressed', el.getAttribute('data-hop') === hop ? 'true' : 'false');
+      });
+    }
+
+    function chips(slugs) {
+      links.textContent = '';
+      if (slugs.length) links.append('Connects to');
+      slugs.forEach(function (slug) {
+        var b = document.createElement('button');
+        b.type = 'button';
+        b.textContent = data.notes[slug].title;
+        b.addEventListener('click', function () { showNote(slug); });
+        links.append(b);
+      });
+    }
+
+    function showNote(slug) {
+      var n = data.notes[slug];
+      if (!n) return;
+      title.textContent = n.title;
+      summary.textContent = n.summary;
+      open.href = n.url;
+      open.hidden = false;
+      chips(n.related);
+      panel.hidden = false;
+      paint(slug, n.related, null);
+      history.replaceState(null, '', '#' + slug);
+    }
+
+    function showHop(id) {
+      var h = data.hops[id];
+      title.textContent = h.title;
+      summary.textContent = h.summary;
+      open.hidden = true;
+      chips(h.slugs);
+      panel.hidden = false;
+      paint(null, h.slugs, id);
+    }
+
+    concepts.forEach(function (el) {
+      el.addEventListener('click', function (e) {
+        if (e.metaKey || e.ctrlKey || e.shiftKey) return;
+        e.preventDefault();
+        showNote(el.getAttribute('data-note'));
+      });
+    });
+    arrows.forEach(function (el) {
+      el.addEventListener('click', function () { showHop(el.getAttribute('data-hop')); });
+    });
+    function close() {
+      panel.hidden = true;
+      paint(null, [], null);
+      history.replaceState(null, '', location.pathname);
+    }
+    document.getElementById('preview-close').addEventListener('click', close);
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !panel.hidden) close(); });
+
+    var random = document.getElementById('revise-random');
+    if (random) {
+      random.addEventListener('click', function () {
+        var slugs = Object.keys(data.notes);
+        showNote(slugs[Math.floor(Math.random() * slugs.length)]);
+      });
+    }
+
+    if (location.hash) showNote(decodeURIComponent(location.hash.slice(1)));
+  })();
+</script>
+
+<style>
+  .map { display: flex; flex-direction: column; gap: 20px; }
+  .flow { display: grid; grid-template-columns: minmax(0,1fr) 76px minmax(0,1fr) 76px minmax(0,1fr) 76px minmax(0,1fr); align-items: start; }
+  .station-title { display: flex; align-items: center; gap: 10px; min-height: 44px; margin: 0; font-size: 15px; line-height: 1.3; }
+  .num { flex: none; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: var(--accent); color: var(--bg-surface); font-size: 13px; }
+  .group h3 { margin: 16px 0 6px; font-size: 12px; font-weight: 500; color: var(--text-muted); }
+  .concept { display: block; margin-bottom: 6px; padding: 9px 12px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--bg-surface); font-size: 13.5px; line-height: 1.35; }
+  .concept:hover, .concept.is-related { border-color: var(--accent); }
+  .concept.is-related { background: var(--accent-soft); }
+  .concept.is-selected { background: var(--accent); border-color: var(--accent); color: var(--bg-surface); }
+  .arrow { min-height: 44px; margin: 0 4px; padding: 2px 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; border: 0; border-radius: var(--radius-sm); background: none; color: var(--accent); font-size: 11.5px; font-weight: 600; }
+  .arrow:hover, .arrow[aria-pressed='true'] { background: var(--accent-soft); }
+  .return { display: flex; align-items: center; gap: 12px; font-size: 13px; color: var(--text-muted); }
+  .return::before, .return::after { content: ''; flex: 1; border-top: 2px dashed var(--border-strong); }
+  .around-title { margin: 8px 0 -6px; font-size: 14px; color: var(--text-secondary); }
+  .around { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; align-items: start; }
+  .band { padding: 16px; border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--bg-surface); }
+  .band-title { margin: 0; font-size: 15px; }
+  .band-sub { margin: 2px 0 10px; font-size: 12.5px; color: var(--text-muted); }
+  summary { padding: 9px 0; cursor: pointer; font-size: 13.5px; font-weight: 500; }
+  summary span { color: var(--text-muted); font-weight: 400; margin-left: 4px; }
+  .preview { position: sticky; bottom: 12px; z-index: 20; display: flex; flex-wrap: wrap; align-items: center; gap: 16px; max-height: 45vh; overflow-y: auto; padding: 18px 48px 18px 20px; border: 2px solid var(--accent); border-radius: var(--radius-lg); background: var(--bg-surface); box-shadow: 0 8px 24px rgba(0,0,0,.14); }
+  .preview[hidden] { display: none; }
+  .preview-copy { flex: 1 1 320px; }
+  .preview h2 { margin: 0 0 4px; font: 600 21px var(--font-serif); }
+  .preview p { margin: 0 0 8px; font-size: 14px; color: var(--text-secondary); }
+  .links { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: 12.5px; color: var(--text-muted); }
+  .links :global(button) { padding: 4px 10px; border: 1px solid var(--border-strong); border-radius: 999px; background: none; color: var(--text); font-size: 12.5px; }
+  .open { padding: 11px 18px; border-radius: var(--radius-sm); background: var(--accent); color: var(--bg-surface); font-size: 14px; font-weight: 600; }
+  .open[hidden] { display: none; }
+  .close { position: absolute; top: 8px; right: 10px; border: 0; background: none; color: var(--text-muted); font-size: 22px; }
+  @media (max-width: 1000px) {
+    .flow { grid-template-columns: minmax(0,1fr); }
+    .arrow { margin: 10px 0; }
+    .arrow svg { transform: rotate(90deg); margin: 22px 0; }
+  }
+</style>

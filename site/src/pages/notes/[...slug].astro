@@ -87,6 +87,8 @@ const letters = ['A', 'B', 'C', 'D', 'E', 'F'];
           <span class="breadcrumb-current">{note.entry.data.title}</span>
         </nav>
 
+        <a href={`${withBase('/')}#${note.slug}`} class="back-to-map">← See it on the map</a>
+
         <div class="badge-row">
           {kindLabel && (
             <span class={`kind-badge kind-badge--${kind}`}>{kindLabel}</span>
