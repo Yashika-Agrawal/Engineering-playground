@@ -12,6 +12,23 @@ import {
 } from './content-utils.mjs';
 
 const TARGET_TOPICS_FILE = path.join(SITE_ROOT, 'src', 'content', 'topics.json');
+const BASE_PATH = (process.env.BASE_PATH || '/').replace(/\/$/, '');
+
+function rewriteRelativeNoteLinks(markdown, noteRelPath) {
+  const noteDir = path.posix.dirname(noteRelPath.split(path.sep).join('/'));
+  return markdown.replace(
+    /(?<!!)\[([^\]]+)\]\(([^)\s]+?\.md(?:#[^)\s]*)?)\)/g,
+    (match, label, target) => {
+      if (/^(?:[a-z]+:|\/)/i.test(target)) return match;
+      const [filePart, hashPart] = target.split('#');
+      const resolved = path.posix.normalize(path.posix.join(noteDir, filePart));
+      if (resolved.startsWith('..')) return match;
+      const slug = resolved.replace(/\.md$/i, '');
+      const hash = hashPart ? `#${hashPart}` : '';
+      return `[${label}](${BASE_PATH}/notes/${slug}/${hash})`;
+    }
+  );
+}
 
 function stripLeadingH1(rawMarkdown) {
   const endIdx = rawMarkdown.indexOf('\n---', 3);
@@ -78,7 +95,7 @@ export function syncContent({ quiet = false } = {}) {
     const dest = path.join(TARGET_NOTES_DIR, relPath);
     fs.mkdirSync(path.dirname(dest), { recursive: true });
     const raw = fs.readFileSync(fullPath, 'utf-8');
-    fs.writeFileSync(dest, stripLeadingH1(raw), 'utf-8');
+    fs.writeFileSync(dest, rewriteRelativeNoteLinks(stripLeadingH1(raw), relPath), 'utf-8');
     publishedCount++;
   }
 

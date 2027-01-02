@@ -77,6 +77,10 @@
         {
           "title": "SQL",
           "topics": ["database/sql"]
+        },
+        {
+          "title": "Transactions & Concurrency",
+          "topics": ["database/transactions-and-concurrency"]
         }
       ]
     }
