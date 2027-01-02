@@ -117,6 +117,23 @@ sequenceDiagram
 
 ---
 
+### Seeing `FOR UPDATE` Block Live in `psql`
+
+You can observe row-level locking directly with **two `psql` terminals** connected to the same PostgreSQL database (if Postgres runs in Docker, use `docker exec -it <container> psql -U <user> -d <db>`):
+
+1. **Terminal 1:** Start a transaction (`BEGIN;`) and lock one row without committing yet:
+   ```sql
+   BEGIN;
+   SELECT "Id", "SeatNumber", "BerthType" FROM "Seats" LIMIT 1 FOR UPDATE;
+   ```
+   *(Notice the prompt changes from `=#` to `=*#` — the `*` means you are inside an open transaction holding the lock.)*
+2. **Terminal 2:** Run the exact same `BEGIN;` and `SELECT ... LIMIT 1 FOR UPDATE;`. Terminal 2 **hangs**, waiting for Terminal 1's lock.
+3. **Terminal 1:** Run `ROLLBACK;` (or `COMMIT;`). The lock releases and Terminal 2 immediately wakes up and returns the row.
+
+![Running BEGIN, SELECT FOR UPDATE, and ROLLBACK in psql](../assets/select-for-update-psql.png)
+
+---
+
 ## 3. Why a Normal `SELECT` Doesn't Wait in PostgreSQL (MVCC)
 
 If Request A holds an exclusive row-level lock on seat `B1-5` (via `UPDATE` or `SELECT ... FOR UPDATE`), what happens if a third user just browses the seat map with a **normal `SELECT`**?
